@@ -78,7 +78,9 @@ python run_demo.py
 
 ### Çevrimiçi (Google Maps) ve çevrimdışı (yerel veri) harita
 
-Sağ üstteki etiket hangi katmanın açık olduğunu gösterir.
+Sol üstteki etiket hangi katmanın açık olduğunu gösterir. Üst şeritteki **Uydu / Harita** düğmesi gerçek uydu fotoğrafı ile çizim haritası arasında geçiş yapar; varsayılan uydu.
+
+- **Uydu, anahtarsız:** internet varsa Esri World Imagery uydu fotoğrafları (kaynakları arasında Maxar var) açılır. Anahtar gerekmez; demo ve eğitim kullanımı içindir, ticari kullanımda ArcGIS hesabı gerekir. Fotoğraflar yüklenemezse harita sessizce yerel veriye döner.
 
 - **Çevrimiçi · Google Maps:** repo kökünde `.env.example` dosyasını `.env` olarak kopyala ve `GOOGLE_MAPS_API_KEY=` satırına anahtarını yaz (`VITE_GOOGLE_MAPS_API_KEY` adı da okunur). Google Cloud'da **Maps JavaScript API** ve **Places API (New)** açık olmalı; anahtarı HTTP referrer ile `http://localhost:8000/*` adresine kısıtla. Backend anahtarı `/api/config` ile sayfaya verir; altlık gece/gündüz saatine göre koyu/açık stile geçer, mekanlar Google Places'ten harita kaydırıldıkça yenilenir. QUBO rotası, klasik rota ve riskli alanlar aynı kalır.
 - **Çevrimdışı · Yerel Veri:** anahtar yoksa, ağ yoksa, anahtar reddedilirse ya da sayfa Google'ı yükleyemezse (ör. Claude Artifact önizlemesi) harita kendiliğinden yerel veriye geçer. Bu modda Overture/OSM'den gelen deniz, park/yeşil alan, ana-ara sokak kalınlıkları, sokak adları ve 4.895 kategorili mekan (ad, kategori, konum, gece açık mı) kullanılır; internet gerekmez.

@@ -4,129 +4,198 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vardım canlı rota</title>
-<meta name="claude:search" content="Kadıköy Moda'nın gerçek sokak ağı üzerinde çalışan, harita odaklı güvenli rota uygulaması. Haritaya ya da bir mekana dokunarak riskli alan işaretlenir, başlangıç taşınır; QUBO tabanlı güvenli rota ile klasik en kısa yol anında yeniden çizilir. Parklar, deniz, sokak adları ve mekanlar yakınlaştıkça görünür. Rota planlayıcı, kadın güvenliği prototipi.">
+<meta name="claude:search" content="Kadıköy Moda'nın gerçek sokak ağı üzerinde, uydu görüntüsü ya da yerel harita üstünde çalışan güvenli rota uygulaması. Haritaya ya da bir mekana dokunarak riskli alan işaretlenir, başlangıç taşınır; QUBO tabanlı güvenli rota ile klasik en kısa yol anında yeniden çizilir. Parklar, deniz, sokak adları ve mekanlar yakınlaştıkça görünür. Rota planlayıcı, kadın güvenliği prototipi.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f4f1,#16151a);--ink:light-dark(#18161c,#f1eef4);--muted:light-dark(#6b6670,#aaa3b1);--panel:light-dark(#ffffff,#211f27);--line:light-dark(#e7e2e6,#34313c);--safe:#0a9d63;--short:#e2482d;--chip:light-dark(#f1eef0,#2a2731)}
+:root{color-scheme:light dark;--bg:light-dark(#e9e6e1,#0f0e0d);--ink:light-dark(#141210,#f4f1ec);--soft:light-dark(#5d5852,#b4ada4);--glass:light-dark(rgba(250,248,245,.9),rgba(20,19,17,.84));--glass2:light-dark(rgba(20,18,16,.06),rgba(255,255,255,.07));--edge:light-dark(rgba(20,18,16,.1),rgba(255,255,255,.1));--q:#16c47f;--qd:#0d9b62;--c:#ff5a36;--zone:#ff3d2e;--sh:0 18px 50px -18px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.18)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px max(1.4vw,12px);border-bottom:1px solid var(--line);background:var(--panel)}
-.brand{display:flex;align-items:baseline;gap:8px;margin-right:auto}
-.ctrls{display:flex;gap:8px 12px;flex-wrap:wrap}
-.brand b{font-size:22px;font-weight:800;letter-spacing:-.01em}
-.brand span{font-size:13px;color:var(--muted)}
-.seg{flex:none;display:flex;background:var(--chip);border-radius:10px;padding:3px;gap:2px}
-.seg button{flex:none;font:600 14px Figtree,sans-serif;min-height:38px;padding:6px 12px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;white-space:nowrap}
-.seg button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.18)}
-button:focus-visible,summary:focus-visible{outline:3px solid var(--safe);outline-offset:2px}
-.net{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;background:var(--chip);white-space:nowrap}
-.net i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#9a949f;vertical-align:1px}
-.net.on i{background:var(--safe)}
-.wrap{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;min-height:0}
-.mapbox{position:relative;min-height:0}
-#map{position:absolute;inset:0}
-aside{overflow:auto;padding:12px;display:grid;gap:12px;align-content:start;border-left:1px solid var(--line);background:var(--bg)}
-@media(max-width:900px){body{overflow:auto;height:auto}.wrap{grid-template-columns:minmax(0,1fr)}.mapbox{height:60vh}aside{border-left:0;overflow:visible}.brand span{display:none}.seg button{padding:6px 9px;font-size:13.5px}.top{display:grid;grid-template-columns:1fr auto;padding:8px 10px}.ctrls{grid-column:1/-1;grid-row:2;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.net{font-size:12px}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
-.k{font-size:12px;color:var(--muted);margin:0 0 2px}
-.tgt{font-size:17px;font-weight:700;margin:0 0 8px;line-height:1.25}
-.big{display:flex;gap:18px;flex-wrap:wrap}
-.big div b{display:block;font-size:25px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
-.big div span{font-size:12px;color:var(--muted)}
-.big .ok b{color:var(--safe)}.big .bad b{color:var(--short)}
-.st{font-size:13px;color:var(--muted);margin:9px 0 0}
-table{border-collapse:collapse;width:100%;font-size:13.5px}
-th,td{text-align:right;padding:5px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-tr:last-child td{border-bottom:0}
-th:first-child,td:first-child{text-align:left;color:var(--muted);font-weight:400}
-thead th{font-weight:700}
-thead th.q{color:var(--safe)}thead th.c{color:var(--short)}
-h2{font-size:14px;margin:0 0 8px;font-weight:700}
-ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
-li{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13.5px;background:var(--chip);border-radius:10px;padding:4px 4px 4px 10px}
-li button{font:600 13px Figtree,sans-serif;min-height:34px;min-width:44px;border-radius:8px;border:0;background:var(--panel);color:var(--ink);cursor:pointer}
-.empty{font-size:13px;color:var(--muted);margin:6px 0 0}
-details summary{cursor:pointer;font-size:13.5px;list-style:none;display:flex;justify-content:space-between;gap:8px}
-details summary::-webkit-details-marker{display:none}
-details summary::after{content:'Ayrıntı';color:var(--muted);font-size:12.5px;white-space:nowrap}
-details[open] summary::after{content:'Gizle'}
-details p{font-size:13px;color:var(--muted);margin:8px 0 0}
-.src{font-size:12px;color:var(--muted);margin:0}
-.legend{position:absolute;left:10px;bottom:22px;z-index:500;background:light-dark(rgba(255,255,255,.84),rgba(24,22,28,.82));color:var(--ink);backdrop-filter:blur(4px);border-radius:10px;padding:7px 10px;font-size:12px;display:grid;gap:3px;pointer-events:none}
-.legend div{display:flex;align-items:center;gap:7px}
-.legend i{display:inline-block;width:22px;height:0;border-top:5px solid var(--safe);border-radius:2px}
-.legend i.c{border-top:3px dashed var(--short)}
-.legend i.o{width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:#18161c;box-shadow:0 0 0 1px #18161c;margin:0 5px}
-.legend i.z{width:14px;height:14px;border:2px dashed var(--short);border-radius:50%;background:rgba(226,72,45,.18);margin:0 4px}
-.leaflet-container{font:13px Figtree,sans-serif}
-.pin{width:20px;height:20px;border-radius:50%;background:#18161c;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.55)}
-.ic{width:20px;height:20px;border-radius:50%;color:#fff;font:800 11px/16px Figtree,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
-.ic.s{width:16px;height:16px;font-size:9px;line-height:12px}
-.ic.off{opacity:.5}
-.ic.ban{background:#e2482d!important}
-.pl{font:600 11.5px Figtree,sans-serif;white-space:nowrap;color:#2b2830;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
-.pl.n{color:#f1eef4;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
-.sl{font:italic 600 11px Figtree,sans-serif;white-space:nowrap;color:#5d5866;letter-spacing:.02em;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;pointer-events:none}
-.sl.n{color:#c9c3d1;text-shadow:0 0 3px #000,0 0 3px #000}
-.leaflet-tooltip.tl{font:700 12.5px Figtree,sans-serif;border-radius:8px;border:0;padding:4px 8px;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-.leaflet-tooltip.tl.q{background:var(--safe)}.leaflet-tooltip.tl.c{background:var(--short)}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 'Schibsted Grotesk',system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--q);outline-offset:2px}
+#map{position:fixed;inset:0;background:#0c0d0c}
+.glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--edge);box-shadow:var(--sh)}
+/* marka */
+.brand{position:fixed;top:16px;left:16px;z-index:800;border-radius:18px;padding:10px 16px 11px;display:grid;gap:2px}
+.brand b{font-size:30px;font-weight:900;letter-spacing:-.03em;line-height:1}
+.brand b i{font-style:normal;color:var(--q)}
+.brand span{font-size:13px;color:var(--soft);font-weight:500}
+.net{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;margin-top:4px}
+.net i{width:8px;height:8px;border-radius:50%;background:#8f8a83;flex:none}
+.net.on i{background:var(--q);box-shadow:0 0 0 0 rgba(22,196,127,.6);animation:beat 2.4s infinite}
+/* kontrol dok */
+.dock{position:fixed;top:16px;right:16px;z-index:800;border-radius:18px;padding:6px;display:flex;gap:6px;max-width:calc(100vw - 32px)}
+.seg{position:relative;display:flex;flex:none;background:var(--glass2);border-radius:13px;padding:3px}
+.seg button{position:relative;z-index:1;flex:none;min-height:40px;padding:0 13px;border:0;background:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;color:var(--soft);transition:color .25s}
+.seg button[aria-pressed=true]{color:var(--ink)}
+.seg .pill{position:absolute;top:3px;bottom:3px;left:0;border-radius:10px;background:light-dark(#fff,#34302b);box-shadow:0 1px 4px rgba(0,0,0,.2);transition:transform .35s cubic-bezier(.2,.9,.2,1.1),width .35s cubic-bezier(.2,.9,.2,1.1)}
+#m-risk[aria-pressed=true]{color:var(--zone)}
+/* rota kartı */
+.sheet{position:fixed;top:84px;right:16px;width:380px;max-height:calc(100% - 120px);z-index:800;border-radius:24px;display:flex;flex-direction:column;overflow:hidden}
+.handle{display:none}
+.scrollin{overflow:auto;padding:20px 20px 16px;display:grid;gap:18px;overscroll-behavior:contain}
+.busy{position:absolute;top:0;left:0;right:0;height:3px;overflow:hidden;opacity:0;transition:opacity .3s}
+.busy.on{opacity:1}
+.busy::after{content:'';position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,var(--q),transparent);animation:slide 1.1s linear infinite}
+.lab{font-size:13px;font-weight:600;color:var(--soft);margin:0}
+.tgt{display:flex;gap:12px;align-items:center}
+.tgt .ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:19px;color:#fff;background:var(--q);box-shadow:0 8px 20px -8px var(--q)}
+.tgt h1{font-size:22px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.01em}
+.tgt p{margin:1px 0 0;font-size:14px;color:var(--soft)}
+.hero{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.hero .eta{font-size:60px;font-weight:900;line-height:.9;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.hero .eta small{font-size:22px;font-weight:700;letter-spacing:0;margin-left:4px;color:var(--soft)}
+.hero .meta{display:grid;gap:4px;padding-bottom:4px;font-size:15px;font-weight:600}
+.hero .meta span{display:flex;align-items:center;gap:7px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.ok{color:var(--q)}.bad{color:var(--c)}
+.st{font-size:13.5px;color:var(--soft);margin:-8px 0 0}
+/* karşılaştırma çubukları */
+.cmp{display:grid;gap:13px}
+.cmp h2,.zh h2{font-size:15px;font-weight:800;margin:0;display:flex;justify-content:space-between;align-items:baseline}
+.cmp h2+p{margin:-8px 0 0}
+.row{display:grid;gap:5px}
+.row>b{font-size:13px;font-weight:600;color:var(--soft)}
+.bar{display:grid;grid-template-columns:62px minmax(0,1fr) 64px;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+.bar>i{height:9px;border-radius:9px;background:var(--glass2);overflow:hidden;display:block}
+.bar>i>u{display:block;height:100%;border-radius:9px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.bar.q>i>u{background:linear-gradient(90deg,var(--qd),var(--q))}
+.bar.c>i>u{background:linear-gradient(90deg,#d8401f,var(--c))}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.bar span{color:var(--soft)}
+/* riskli alanlar */
+.zh{display:grid;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:0;padding:0;list-style:none}
+.chips li{display:flex;align-items:center;gap:4px;padding:3px 3px 3px 12px;border-radius:999px;background:rgba(255,61,46,.13);color:light-dark(#b3261b,#ff9c8f);font-size:13.5px;font-weight:600;animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
+.chips button{width:34px;height:34px;border-radius:50%;border:0;background:none;cursor:pointer;font-size:18px;line-height:1;color:inherit}
+.chips button:hover{background:rgba(255,61,46,.18)}
+.hint{font-size:13.5px;color:var(--soft);margin:0}
+/* çözücü */
+details{border-top:1px solid var(--edge);padding-top:14px}
+summary{cursor:pointer;list-style:none;display:grid;gap:9px}
+summary::-webkit-details-marker{display:none}
+.sv{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}
+.sv span:last-child{color:var(--soft);font-weight:600;font-size:13px}
+details[open] .sv span:last-child::after{content:' ▴'}details:not([open]) .sv span:last-child::after{content:' ▾'}
+.qb{display:flex;flex-wrap:wrap;gap:4px}
+.qb i{width:12px;height:12px;border-radius:3px;background:var(--glass2);border:1px solid var(--edge)}
+.qb i.on{background:var(--q);border-color:var(--q);animation:qon .5s both}
+details p{font-size:13.5px;color:var(--soft);margin:10px 0 0}
+.src{font-size:12.5px;color:var(--soft);margin:0}
+/* lejant */
+.legend{position:fixed;left:16px;bottom:16px;z-index:700;border-radius:16px;padding:10px 13px;font-size:13px;font-weight:600;display:grid;gap:6px;pointer-events:none}
+.legend div{display:flex;align-items:center;gap:9px}
+.legend i{display:inline-block;width:26px;height:0;border-top:5px solid var(--q);border-radius:3px}
+.legend i.c{border-top:3px dashed var(--c)}
+.legend i.o{width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid #141210;margin:0 6px}
+.legend i.z{width:16px;height:16px;border-radius:50%;border:2px solid var(--zone);background:rgba(255,61,46,.25);margin:0 5px}
+.leaflet-bottom.leaflet-left{bottom:150px}
+.leaflet-control-zoom{border:0!important;box-shadow:var(--sh)!important;border-radius:14px!important;overflow:hidden}
+.leaflet-control-zoom a{width:40px!important;height:40px!important;line-height:40px!important;background:var(--glass)!important;color:var(--ink)!important;border-color:var(--edge)!important}
+.leaflet-container{font:13px 'Schibsted Grotesk',system-ui,sans-serif;background:#0c0d0c}
+.leaflet-control-attribution{background:rgba(0,0,0,.45)!important;color:#ddd!important;font-size:11px}
+.leaflet-control-attribution a{color:#fff!important}
+/* harita işaretleri */
+.pin{position:relative;width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid #141210;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.pin::before,.pin::after{content:'';position:absolute;inset:-9px;border-radius:50%;border:2px solid #fff;opacity:0;animation:ring 2.6s infinite}
+.pin::after{animation-delay:1.3s}
+.walker{width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(22,196,127,.55),0 0 18px 6px rgba(22,196,127,.55)}
+.ripple{border-radius:50%;border:3px solid var(--zone);background:rgba(255,61,46,.25);animation:ripple .9s ease-out forwards;pointer-events:none}
+.ic2{width:20px;height:20px;border-radius:50%;color:#fff;font:800 11px/16px 'Schibsted Grotesk',sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.ic2.s{width:16px;height:16px;font-size:9px;line-height:12px}
+.ic2.off{opacity:.55}.ic2.ban{background:var(--zone)!important}
+.pl{font:600 11.5px 'Schibsted Grotesk',sans-serif;white-space:nowrap;color:#26221e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.pl.n{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 4px #000}
+.sl{font:italic 600 11px 'Schibsted Grotesk',sans-serif;white-space:nowrap;color:#57514a;letter-spacing:.02em;text-shadow:0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.sl.n{color:#f0ece6;text-shadow:0 0 3px #000,0 0 3px #000,0 0 4px #000}
+.leaflet-tooltip.tl{font:800 13px 'Schibsted Grotesk',sans-serif;border-radius:10px;border:0;padding:5px 10px;color:#fff;box-shadow:0 6px 18px -6px rgba(0,0,0,.6)}
+.leaflet-tooltip.tl.q{background:var(--qd)}.leaflet-tooltip.tl.c{background:#e0431f}
 .leaflet-tooltip.tl::before{display:none}
+@keyframes beat{0%{box-shadow:0 0 0 0 rgba(22,196,127,.6)}70%,100%{box-shadow:0 0 0 9px rgba(22,196,127,0)}}
+@keyframes ring{0%{transform:scale(.6);opacity:.8}100%{transform:scale(2.2);opacity:0}}
+@keyframes ripple{0%{transform:scale(.15);opacity:1}100%{transform:scale(1);opacity:0}}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes qon{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes rise{0%{transform:translateY(8px);opacity:0}100%{transform:none;opacity:1}}
+.rise{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+@media(max-width:1180px) and (min-width:761px){.dock{top:120px;left:16px;right:412px;flex-wrap:wrap}.sheet{top:16px}}
+@media(max-width:760px){
+ .brand{top:10px;left:10px;padding:8px 12px;border-radius:15px}.brand b{font-size:24px}.brand>span:first-of-type{display:none}
+ .dock{left:10px;right:10px;top:84px;overflow-x:auto;scrollbar-width:none;border-radius:16px}
+ .sheet{top:auto;bottom:0;left:0;right:0;width:auto;max-height:44%;border-radius:24px 24px 0 0;transition:max-height .45s cubic-bezier(.2,.8,.2,1)}
+ .sheet.open{max-height:86%}
+ .handle{display:block;width:100%;height:26px;border:0;background:none;cursor:pointer;flex:none}
+ .handle::before{content:'';display:block;margin:10px auto 0;width:44px;height:5px;border-radius:5px;background:var(--soft);opacity:.5}
+ .scrollin{padding-top:2px}
+ .hero .eta{font-size:48px}
+ .legend{bottom:calc(44% + 10px);left:10px;right:10px;padding:7px 10px;font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px 12px}.legend i{width:18px}
+ .leaflet-control-zoom{display:none}
+ .brand .net{margin-top:2px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="top">
- <div class="brand"><b>Vardım</b><span>Kadıköy Moda · canlı güvenli rota</span></div>
- <div class="ctrls">
- <div class="seg" role="group" aria-label="Dokunma modu">
-  <button id="m-risk" aria-pressed="true">Riskli alan ekle</button>
-  <button id="m-move" aria-pressed="false">Konumu taşı</button>
+<div id="map" role="application" aria-label="Rota haritası. Riskli alan modunda dokunulan yere riskli alan eklenir."></div>
+<header class="brand glass">
+ <b>Vardım</b>
+ <span>Kadıköy Moda · canlı güvenli rota</span>
+ <span class="net" id="net" role="status"><i></i><span>Çevrimdışı · Yerel Veri</span></span>
+</header>
+<nav class="dock glass" aria-label="Harita ayarları">
+ <div class="seg" role="group" aria-label="Dokunma modu" id="modes">
+  <button id="m-risk" data-m="risk" aria-pressed="true">Riskli alan ekle</button>
+  <button id="m-move" data-m="move" aria-pressed="false">Konumu taşı</button>
  </div>
  <div class="seg" role="group" aria-label="Riskli alan yarıçapı" id="radii">
   <button data-r="50" aria-pressed="false">50 m</button>
   <button data-r="100" aria-pressed="true">100 m</button>
   <button data-r="150" aria-pressed="false">150 m</button>
  </div>
+ <div class="seg" role="group" aria-label="Harita görünümü" id="views">
+  <button data-v="sat" aria-pressed="true">Uydu</button>
+  <button data-v="map" aria-pressed="false">Harita</button>
+ </div>
  <div class="seg" role="group" aria-label="Saat" id="hours">
   <button data-h="23" aria-pressed="true">Gece 23:00</button>
   <button data-h="14" aria-pressed="false">Gündüz 14:00</button>
  </div>
- </div>
- <span class="net" id="net" role="status"><i></i><span>Çevrimdışı · Yerel Veri</span></span>
-</div>
-<div class="wrap">
- <div class="mapbox">
-  <div id="map" role="application" aria-label="Rota haritası. Riskli alan modunda dokunulan yere riskli alan eklenir."></div>
-  <div class="legend" aria-hidden="true">
-   <div><i class="o"></i>Başlangıç</div>
-   <div><i></i>Kuantum güvenli rota</div>
-   <div><i class="c"></i>Klasik kısa rota</div>
-   <div><i class="z"></i>Riskli alan</div>
-  </div>
- </div>
- <aside>
-  <section class="card" aria-live="polite">
-   <p class="k">Seçilen güvenli hedef</p>
-   <p class="tgt" id="tgt">Rota hesaplanıyor…</p>
-   <div class="big" id="big"></div>
-   <p class="st" id="status"></p>
+</nav>
+<aside class="sheet glass" id="sheet" aria-label="Rota özeti">
+ <div class="busy" id="busy"></div>
+ <button class="handle" id="handle" aria-label="Rota kartını aç ya da kapat" aria-expanded="false"></button>
+ <div class="scrollin">
+  <section aria-live="polite">
+   <p class="lab">Güvenli hedef</p>
+   <div class="tgt" id="tgtbox"><span class="ic" id="tgtic">·</span><div><h1 id="tgt">Rota hesaplanıyor…</h1><p id="tgtsub"></p></div></div>
   </section>
-  <section class="card">
-   <table><thead><tr><th></th><th class="q">Kuantum</th><th class="c">Klasik</th></tr></thead><tbody id="cmp"></tbody></table>
+  <section class="hero">
+   <div class="eta"><span id="eta">0</span><small>dk</small></div>
+   <div class="meta"><span><i class="dot" style="background:var(--q)"></i><b id="dist">0 m</b>&nbsp;yürüme</span><span id="riskline" class="ok"><i class="dot" style="background:currentColor"></i><b id="riskm">0 m</b>&nbsp;riskli alanda</span></div>
   </section>
-  <section class="card">
+  <p class="st" id="status"></p>
+  <section class="cmp" id="cmp" aria-label="Kuantum ve klasik rota karşılaştırması"></section>
+  <section class="zh">
    <h2>Riskli alanlar</h2>
-   <ul id="zones"></ul>
-   <p class="empty" id="zhint">Haritaya ya da bir mekana dokunarak riskli alan ekle. Daireye dokununca silinir.</p>
+   <ul class="chips" id="zones"></ul>
+   <p class="hint" id="zhint">Haritaya ya da bir mekana dokun, riskli alan eklensin. Daireye dokununca silinir.</p>
   </section>
-  <section class="card">
-   <details><summary><span id="solver1">Çözücü</span></summary><p id="solver2"></p></details>
-  </section>
+  <details>
+   <summary><div class="sv"><span id="solver1">Çözücü</span><span>Ayrıntı</span></div><div class="qb" id="qb" aria-hidden="true"></div></summary>
+   <p id="solver2"></p>
+  </details>
   <p class="src" id="src"></p>
- </aside>
+ </div>
+</aside>
+<div class="legend glass" aria-hidden="true">
+ <div><i class="o"></i>Başlangıç</div>
+ <div><i></i>Kuantum güvenli rota</div>
+ <div><i class="c"></i>Klasik kısa rota</div>
+ <div><i class="z"></i>Riskli alan</div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>/* Vardım tarayıcı rota motoru: quantum-routing/qroute/live.py'nin JavaScript eşi.
@@ -329,12 +398,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const CAT={karakol:['Karakol','#2f5bd3','K'],hastane:['Hastane','#d33b6a','H'],eczane:['Eczane','#13917f','E'],akaryakit:['Akaryakıt','#8a5a2b','A'],market:['Market','#d97a0f','M'],park:['Park','#3f9a4a','P'],kafe:['Kafe','#9c6b4e',''],yeme:['Yeme-içme','#c2512f',''],dukkan:['Dükkân','#7a5cc4',''],ofis:['Ofis','#5e6c7d',''],saglik:['Sağlık','#c25d84',''],diger:['Mekan','#8d8794','']};
 const SAFE_CATS=new Set(['karakol','hastane','eczane','akaryakit','market','park']);
 const catOf=k=>k==='petrol'?'akaryakit':(CAT[k]?k:'diger');
-const st={mode:'risk',radius:100,hour:23,zones:[{lat:40.9860,lon:29.0290,radius_m:100,label:'Örnek riskli alan'}],origin:{lat:40.9842,lon:29.0262},seq:0,last:null,fitted:false,api:false,key:'',mapId:''};
+const st={sat:true,satFail:false,mode:'risk',radius:100,hour:23,zones:[{lat:40.9860,lon:29.0290,radius_m:100,label:'Örnek riskli alan'}],origin:{lat:40.9842,lon:29.0262},seq:0,last:null,fitted:false,api:false,key:'',mapId:''};
 let D=null,engine=null,M=null;
 const night=()=>st.hour>=21||st.hour<6;
 
 /* ---------- ortak işlemler ---------- */
-function addZone(lat,lon,label){st.zones.push({lat,lon,radius_m:st.radius,label:label||'Riskli alan · '+st.radius+' m'});renderZones();run()}
+function addZone(lat,lon,label){const z={lat,lon,radius_m:st.radius,label:label||'Riskli alan · '+st.radius+' m'};st.zones.push(z);renderZones();M.ripple&&M.ripple(z);run()}
 function removeZone(z){st.zones=st.zones.filter(x=>x!==z);renderZones();run()}
 function snapOrigin(lat,lon){const [la,lo]=D.nodes[engine.nearest(lat,lon)];st.origin={lat:la,lon:lo};M.setOrigin(la,lo)}
 function moveOrigin(lat,lon){snapOrigin(lat,lon);run()}
@@ -342,7 +411,7 @@ function pick(p){if(st.mode==='risk')addZone(p.lat,p.lon,p.name?`${p.name} · ${
 function mapClick(lat,lon){if(st.mode==='risk')addZone(lat,lon);else moveOrigin(lat,lon)}
 function renderZones(){
  M&&M.setZones(st.zones,removeZone);
- $('zones').innerHTML=st.zones.map((z,i)=>`<li><span>${esc(/ m$/.test(z.label)?z.label:z.label+' · '+z.radius_m+' m')}</span><button data-i="${i}" aria-label="${esc(z.label)} alanını sil">Sil</button></li>`).join('');
+ $('zones').innerHTML=st.zones.map((z,i)=>`<li><span>${esc(/ m$/.test(z.label)?z.label:z.label+' · '+z.radius_m+' m')}</span><button data-i="${i}" aria-label="${esc(z.label)} alanını sil">×</button></li>`).join('');
  $('zhint').hidden=st.zones.length>0;
 }
 $('zones').addEventListener('click',e=>{const b=e.target.closest('button');if(b)removeZone(st.zones[+b.dataset.i])});
@@ -353,14 +422,31 @@ const tipText=p=>`${p.name} · ${CAT[p.cat][0]}${p.target?' · '+(p.open?'açık
 
 /* ---------- Çevrimdışı: Leaflet + yerel Overture/OSM verisi ---------- */
 function LeafletMap(){
- const map=L.map('map',{minZoom:14,maxZoom:19,zoomSnap:.5,preferCanvas:true}).setView([40.9865,29.028],16);
+ const map=L.map('map',{minZoom:14,maxZoom:19,zoomSnap:.5,preferCanvas:true,zoomControl:false}).setView([40.9865,29.028],16);
+ L.control.zoom({position:'bottomleft'}).addTo(map);
+ const SV=L.svg({padding:.5});let walkRaf=0;
  map.attributionControl.setPrefix(false).addAttribution('© OpenStreetMap katkıcıları · Overture Maps');
  const R=L.canvas({padding:.4});
  const g={base:L.layerGroup().addTo(map),minor:L.layerGroup(),major:L.layerGroup().addTo(map),safeP:L.layerGroup(),pois:L.layerGroup(),targets:L.layerGroup(),names:L.layerGroup(),plabels:L.layerGroup(),zones:L.layerGroup().addTo(map),routes:L.layerGroup().addTo(map)};
  let pinM=null,places=[];
+ let sat=null,satOk=0,satErr=0;
+ const satOn=()=>st.sat&&!st.satFail&&navigator.onLine;
+ function satLayer(){
+  if(sat)return sat;
+  sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:19,attribution:'Uydu: Esri, Maxar, Earthstar Geographics'});
+  sat.on('tileload',()=>{satOk++});
+  sat.on('tileerror',()=>{satErr++;if(!satOk&&satErr>=3&&!st.satFail){st.satFail=true;paintBase();tier();setNet()}});
+  return sat;
+ }
  function paintBase(){
   const n=night();map.getContainer().style.background=n?'#1b1d23':'#f2efe9';
   g.base.clearLayers();g.minor.clearLayers();g.major.clearLayers();
+  if(satOn()){
+   satLayer().addTo(map);sat.bringToBack();
+   map.getPane('tilePane').style.filter=n?'brightness(.55) saturate(.8)':'';
+   return;
+  }
+  if(sat&&map.hasLayer(sat))map.removeLayer(sat);
   const fill={sea:n?'#0f2738':'#aad3ef',park:n?'#1f3628':'#cfe6c4',plaza:n?'#26242b':'#ebe6df'};
   L.geoJSON(D.basemap,{renderer:R,interactive:false,style:f=>({stroke:false,fillColor:fill[f.properties.kind]||fill.plaza,fillOpacity:1})}).addTo(g.base);
   const big=new Set(['primary','secondary','tertiary','trunk']);
@@ -370,7 +456,7 @@ function LeafletMap(){
    L.polyline(e.g,{renderer:R,color:isBig?(n?'#53525d':'#ffffff'):(n?'#3a3942':ped?'#faf7f1':'#ffffff'),weight:isBig?6.5:ped?3.2:3,dashArray:e.c==='steps'?'2 3':null,interactive:false}).addTo(isBig?g.major:g.minor);
   }
  }
- const icon=(p,ban,small)=>{const [,col,ch]=CAT[p.cat];const s=small?16:20;return L.divIcon({className:'',html:`<div class="ic${small?' s':''}${p.open===false?' off':''}${ban?' ban':''}" style="background:${col}">${ch}</div>`,iconSize:[s,s],iconAnchor:[s/2,s/2]})};
+ const icon=(p,ban,small)=>{const [,col,ch]=CAT[p.cat];const s=small?16:20;return L.divIcon({className:'',html:`<div class="ic2${small?' s':''}${p.open===false?' off':''}${ban?' ban':''}" style="background:${col}">${ch}</div>`,iconSize:[s,s],iconAnchor:[s/2,s/2]})};
  function bindPick(m,p){m.bindTooltip(esc(tipText(p)),{direction:'top',offset:[0,-9]});m.on('click',ev=>{L.DomEvent.stop(ev);pick(p)})}
  function setPOIs(list){
   places=list;g.safeP.clearLayers();g.pois.clearLayers();
@@ -381,7 +467,7 @@ function LeafletMap(){
  }
  function setSafe(list,banned){g.targets.clearLayers();for(const s of list){const m=L.marker([s.lat,s.lon],{icon:icon(s,banned.has(s.name)),keyboard:false,riseOnHover:true,zIndexOffset:200});bindPick(m,{...s,name:s.name+(banned.has(s.name)?' (riskli alanda)':'')});m.off('click');m.on('click',ev=>{L.DomEvent.stop(ev);pick(s)});m.addTo(g.targets)}}
  function tier(){
-  const z=map.getZoom(),want={minor:z>=14.5,safeP:z>=15,targets:z>=15,pois:z>=16,names:z>=16,plabels:z>=16};
+  const z=map.getZoom(),want={minor:z>=14.5&&!satOn(),safeP:z>=15,targets:z>=15,pois:z>=16,names:z>=16,plabels:z>=16};
   for(const k in want){if(want[k]&&!map.hasLayer(g[k]))g[k].addTo(map);if(!want[k]&&map.hasLayer(g[k]))map.removeLayer(g[k])}
   labels();
  }
@@ -389,7 +475,7 @@ function LeafletMap(){
  function labels(){
   g.names.clearLayers();g.plabels.clearLayers();
   const z=map.getZoom();if(z<16)return;
-  const b=map.getBounds(),boxes=[],hit=r=>boxes.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]),nc=night()?' n':'';
+  const b=map.getBounds(),boxes=[],hit=r=>boxes.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]),nc=night()||satOn()?' n':'';
   const seen={};
   for(const e of D.edges.filter(e=>e.n&&b.contains(e.g[e.g.length>>1])).sort((a,c)=>c.d-a.d)){
    const pts=e.g.map(p=>map.latLngToContainerPoint(p));let len=0;for(let i=1;i<pts.length;i++)len+=pts[i].distanceTo(pts[i-1]);
@@ -414,27 +500,41 @@ function LeafletMap(){
  map.on('click',e=>mapClick(e.latlng.lat,e.latlng.lng));
  map.on('zoomend moveend',tier);
  map.on('zoomend',()=>{if(st.last)api.setRoutes(st.last.quantum_route,st.last.classical_shortest_route)});
- const api={kind:'leaflet',
+ const api={kind:'leaflet',satOn,
   restyle(){paintBase();tier()},
-  setOrigin(la,lo){if(!pinM){pinM=L.marker([la,lo],{draggable:true,zIndexOffset:1000,title:'Başlangıç (sürüklenebilir)',icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);pinM.on('dragend',()=>{const p=pinM.getLatLng();moveOrigin(p.lat,p.lng)})}else pinM.setLatLng([la,lo])},
-  setZones(zs,onRm){g.zones.clearLayers();zs.forEach(z=>{const c=L.circle([z.lat,z.lon],{radius:z.radius_m,color:'#e2482d',weight:2,dashArray:'6 4',fillColor:'#e2482d',fillOpacity:.17}).addTo(g.zones);c.bindTooltip(esc(z.label)+' · silmek için dokun');c.on('click',ev=>{L.DomEvent.stop(ev);onRm(z)})})},
+  setOrigin(la,lo){if(!pinM){pinM=L.marker([la,lo],{draggable:true,zIndexOffset:1000,title:'Başlangıç (sürüklenebilir)',icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);pinM.on('dragend',()=>{const p=pinM.getLatLng();moveOrigin(p.lat,p.lng)})}else pinM.setLatLng([la,lo])},
+  setZones(zs,onRm){g.zones.clearLayers();zs.forEach(z=>{const c=L.circle([z.lat,z.lon],{radius:z.radius_m,color:'#ff3d2e',weight:2.5,fillColor:'#ff3d2e',fillOpacity:.22}).addTo(g.zones);c.bindTooltip(esc(z.label)+' · silmek için dokun');c.on('click',ev=>{L.DomEvent.stop(ev);onRm(z)})})},
   setSafe,setPOIs,
   setRoutes(q,c){
-   g.routes.clearLayers();const ll=gm=>gm.coordinates.map(([lo,la])=>[la,lo]);
-   if(c.geometry.coordinates.length)L.polyline(ll(c.geometry),{color:'#e2482d',weight:4.5,dashArray:'9 7',opacity:.95,interactive:false}).addTo(g.routes);
-   if(q.geometry.coordinates.length){L.polyline(ll(q.geometry),{color:night()?'#07110b':'#fff',weight:10,opacity:.75,interactive:false}).addTo(g.routes);L.polyline(ll(q.geometry),{color:'#0a9d63',weight:6,interactive:false}).addTo(g.routes)}
+   g.routes.clearLayers();cancelAnimationFrame(walkRaf);const ll=gm=>gm.coordinates.map(([lo,la])=>[la,lo]);
+   const key=JSON.stringify([q.geometry.coordinates.length,q.distance_m,c.distance_m]),fresh=key!==api._k;api._k=key;
+   if(c.geometry.coordinates.length){const cl=L.polyline(ll(c.geometry),{renderer:SV,color:'#ff5a36',weight:4.5,dashArray:'2 9',lineCap:'round',opacity:.95,interactive:false}).addTo(g.routes);if(fresh&&motion())cl._path.animate([{opacity:0},{opacity:1}],{duration:700,delay:250,fill:'backwards'})}
+   if(q.geometry.coordinates.length){
+    const pts=ll(q.geometry);
+    const casing=L.polyline(pts,{renderer:SV,color:'#06140d',weight:12,opacity:.55,interactive:false}).addTo(g.routes);
+    const line=L.polyline(pts,{renderer:SV,color:'#16c47f',weight:6.5,lineCap:'round',lineJoin:'round',interactive:false}).addTo(g.routes);
+    if(fresh&&motion())for(const l of [casing,line]){const el=l._path,len=el.getTotalLength();el.animate([{strokeDasharray:len+' '+len,strokeDashoffset:len},{strokeDasharray:len+' '+len,strokeDashoffset:0}],{duration:1100,easing:'cubic-bezier(.3,.7,.2,1)'})}
+    if(motion()&&pts.length>1){
+     const walker=L.marker(pts[0],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<div class="walker"></div>',iconSize:[14,14],iconAnchor:[7,7]})}).addTo(g.routes);
+     const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+map.distance(pts[i-1],pts[i]));
+     const T=Math.max(4000,cum[cum.length-1]*7),t0=performance.now()+(fresh?1100:0);
+     const step=now=>{const f=Math.max(0,((now-t0)%T+T)%T/T),d=f*cum[cum.length-1];let i=1;while(i<cum.length-1&&cum[i]<d)i++;const a=pts[i-1],b=pts[i],u=(d-cum[i-1])/((cum[i]-cum[i-1])||1);walker.setLatLng([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]);walkRaf=requestAnimationFrame(step)};
+     walkRaf=requestAnimationFrame(step);
+    }
+   }
    const same=q.target&&c.target&&q.target.name===c.target.name,sz=map.getSize();
-   const mk=(t,cls,col,txt)=>{const m=L.circleMarker([t.lat,t.lon],{radius:11,color:col,weight:4,fillColor:'#fff',fillOpacity:.95,interactive:false}).addTo(g.routes);
+   const mk=(t,cls,col,txt)=>{const m=L.circleMarker([t.lat,t.lon],{renderer:SV,radius:11,color:col,weight:5,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(g.routes);
     if(txt.length>34)txt=txt.slice(0,33)+'…';
     const pt=map.latLngToContainerPoint([t.lat,t.lon]),w=txt.length*7.2+20;
     const dir=pt.y>64&&pt.x-w/2>8&&pt.x+w/2<sz.x-8?'top':pt.x+w+16<sz.x?'right':pt.x-w-16>0?'left':'bottom';
     const off={top:[0,-13],bottom:[0,13],left:[-13,0],right:[13,0]}[dir];
     m.bindTooltip(esc(txt),{permanent:true,direction:dir,className:'tl '+cls,offset:off}).openTooltip()};
-   if(c.target&&!same)mk(c.target,'c','#e2482d','Klasik hedef: '+c.target.name);
-   if(q.target)mk(q.target,'q','#0a9d63',(same?'Hedef: ':'Güvenli hedef: ')+q.target.name);
+   if(c.target&&!same)mk(c.target,'c','#ff5a36','Klasik hedef: '+c.target.name);
+   if(q.target)mk(q.target,'q','#16c47f',(same?'Hedef: ':'Güvenli hedef: ')+q.target.name);
   },
-  fit(pts){map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[70,80],paddingBottomRight:[70,125],maxZoom:15.5,animate:false})},
-  destroy(){map.off();map.stop();map.remove();$('map').innerHTML=''}
+  fit(pts){const p=pad();map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[p.left,p.top],paddingBottomRight:[p.right,p.bottom],maxZoom:15.5,animate:false})},
+  ripple(z){if(!motion())return;const px=2*z.radius_m/(40075016.686*Math.cos(z.lat*Math.PI/180)/2**(map.getZoom()+8));const m=L.marker([z.lat,z.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:`<div class="ripple" style="width:${px}px;height:${px}px"></div>`,iconSize:[px,px],iconAnchor:[px/2,px/2]})}).addTo(map);setTimeout(()=>map.removeLayer(m),950)},
+  destroy(){cancelAnimationFrame(walkRaf);map.off();map.stop();map.remove();$('map').innerHTML=''}
  };
  return api;
 }
@@ -458,7 +558,7 @@ function loadGoogle(key){
 const GTYPES=[[['police','karakol'],['hospital','hastane'],['pharmacy','eczane'],['gas_station','akaryakit'],['supermarket','market'],['convenience_store','market'],['park','park']],[['cafe','kafe'],['restaurant','yeme'],['bar','yeme'],['bakery','yeme']],[['clothing_store','dukkan'],['store','dukkan'],['book_store','dukkan'],['corporate_office','ofis']]];
 function GoogleMap(){
  const gm=google.maps;
- const map=new gm.Map($('map'),{center:{lat:40.9865,lng:29.028},zoom:16,minZoom:13,clickableIcons:false,streetViewControl:false,mapTypeControl:false,fullscreenControl:false,styles:[...(night()?DARK:[]),...QUIET]});
+ const map=new gm.Map($('map'),{mapTypeId:st.sat?'hybrid':'roadmap',center:{lat:40.9865,lng:29.028},zoom:16,minZoom:13,clickableIcons:false,streetViewControl:false,mapTypeControl:false,fullscreenControl:false,styles:[...(night()?DARK:[]),...QUIET]});
  let pinM=null,timer=null,places=[],cache=new Map();const zoneO=[],routeO=[],safeO=[],poiO=[];
  const clear=a=>{a.forEach(o=>o.setMap(null));a.length=0};
  const sym=(col,scale,stroke)=>({path:gm.SymbolPath.CIRCLE,scale,fillColor:col,fillOpacity:1,strokeColor:stroke||'#fff',strokeWeight:2});
@@ -488,20 +588,22 @@ function GoogleMap(){
   tier();
  }
  return {kind:'google',
-  restyle(){map.setOptions({styles:[...(night()?DARK:[]),...QUIET]})},
+  satOn:()=>st.sat,
+  restyle(){map.setOptions({mapTypeId:st.sat?'hybrid':'roadmap',styles:[...(night()?DARK:[]),...QUIET]})},
   setOrigin(la,lo){if(!pinM){pinM=new gm.Marker({map,position:{lat:la,lng:lo},draggable:true,zIndex:1000,title:'Başlangıç (sürüklenebilir)',icon:sym('#18161c',9)});pinM.addListener('dragend',e=>moveOrigin(e.latLng.lat(),e.latLng.lng()))}else pinM.setPosition({lat:la,lng:lo})},
   setZones(zs,onRm){clear(zoneO);zs.forEach(z=>{const c=new gm.Circle({map,center:{lat:z.lat,lng:z.lon},radius:z.radius_m,strokeColor:'#e2482d',strokeWeight:2,fillColor:'#e2482d',fillOpacity:.17,zIndex:5});c.addListener('click',()=>onRm(z));zoneO.push(c)})},
   setSafe(list,banned){clear(safeO);list.forEach(s=>{const [label,col,ch]=CAT[s.cat],ban=banned.has(s.name);const m=new gm.Marker({map,position:{lat:s.lat,lng:s.lon},icon:sym(ban?'#e2482d':col,10),label:{text:ch,color:'#fff',fontSize:'11px',fontWeight:'800'},title:tipText(s)+(ban?' · riskli alanda':''),opacity:s.open?1:.55,zIndex:20});m.addListener('click',()=>pick(s));safeO.push(m)});tier()},
   setPOIs(){},
   setRoutes(q,c){clear(routeO);const path=g=>g.coordinates.map(([lo,la])=>({lat:la,lng:lo}));
-   if(c.geometry.coordinates.length)routeO.push(new gm.Polyline({map,path:path(c.geometry),strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:1,strokeColor:'#e2482d',scale:3},offset:'0',repeat:'14px'}],zIndex:30,clickable:false}));
-   if(q.geometry.coordinates.length)routeO.push(new gm.Polyline({map,path:path(q.geometry),strokeColor:'#0a9d63',strokeWeight:7,strokeOpacity:1,zIndex:31,clickable:false}));
+   if(c.geometry.coordinates.length)routeO.push(new gm.Polyline({map,path:path(c.geometry),strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:1,strokeColor:'#ff5a36',scale:3},offset:'0',repeat:'14px'}],zIndex:30,clickable:false}));
+   if(q.geometry.coordinates.length){const pl=new gm.Polyline({map,path:path(q.geometry),strokeColor:'#16c47f',strokeWeight:7,strokeOpacity:1,zIndex:31,clickable:false,icons:motion()?[{icon:{path:gm.SymbolPath.CIRCLE,scale:6,fillColor:'#fff',fillOpacity:1,strokeColor:'#16c47f',strokeWeight:3},offset:'0%'}]:[]});routeO.push(pl);
+    if(motion()){let raf=0;const t0=performance.now(),T=Math.max(4000,q.distance_m*7);const step=n=>{const ic=pl.get('icons');if(ic&&ic[0]){ic[0].offset=(((n-t0)%T)/T*100).toFixed(2)+'%';pl.set('icons',ic)}raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step);routeO.push({setMap:()=>cancelAnimationFrame(raf)})}}
    const same=q.target&&c.target&&q.target.name===c.target.name;
    const mk=(t,col,txt)=>{const m=new gm.Marker({map,position:{lat:t.lat,lng:t.lon},icon:sym('#fff',11,col),zIndex:40,title:txt,label:{text:txt,color:col,fontSize:'12px',fontWeight:'800',className:'gtl'}});routeO.push(m)};
    if(c.target&&!same)mk(c.target,'#e2482d','Klasik: '+c.target.name);
    if(q.target)mk(q.target,'#0a9d63',(same?'Hedef: ':'Güvenli: ')+q.target.name);
   },
-  fit(pts){const b=new gm.LatLngBounds();pts.forEach(([la,lo])=>b.extend({lat:la,lng:lo}));map.fitBounds(b,{top:90,bottom:70,left:80,right:80})},
+  fit(pts){const b=new gm.LatLngBounds();pts.forEach(([la,lo])=>b.extend({lat:la,lng:lo}));map.fitBounds(b,pad())},
   destroy(){clear(zoneO);clear(routeO);clear(safeO);clear(poiO);pinM&&pinM.setMap(null);$('map').innerHTML=''}
  };
 }
@@ -512,50 +614,73 @@ function drawAll(){
  M.setPOIs(localPlaces());M.setSafe(safeList(),bannedSet());
  if(st.last)M.setRoutes(st.last.quantum_route,st.last.classical_shortest_route);
 }
-const short=n=>n.length>20?n.slice(0,19)+'…':n;
+const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile=()=>innerWidth<=760;
+const pad=()=>mobile()?{top:190,left:30,right:30,bottom:Math.round(innerHeight*.44)+40}:innerWidth<=1180?{top:260,left:60,right:430,bottom:60}:{top:120,left:70,right:440,bottom:60};
+const nf=n=>Math.round(n).toLocaleString('tr-TR');
+function tween(el,to,fmt,dur=700){const from=+(el.dataset.v||0);el.dataset.v=to;if(!motion()||from===to){el.textContent=fmt(to);return}const t0=performance.now();const f=n=>{const k=Math.min(1,(n-t0)/dur),e=1-(1-k)**3;el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function bars(title,unit,qv,cv,better){const mx=Math.max(qv,cv,1e-9),w=v=>Math.max(v>0?3:0,100*v/mx);
+ return `<div class="row"><b>${esc(title)}</b>
+ <div class="bar q"><span>Kuantum</span><i><u data-w="${w(qv)}"></u></i><em>${esc(unit(qv))}</em></div>
+ <div class="bar c"><span>Klasik</span><i><u data-w="${w(cv)}"></u></i><em>${esc(unit(cv))}</em></div></div>`}
 function show(r){
  st.last=r;const q=r.quantum_route,c=r.classical_shortest_route,ll=g=>g.coordinates.map(([lo,la])=>[la,lo]);
  M.setSafe(safeList(),bannedSet());
  if(!st.fitted&&q.geometry.coordinates.length){st.fitted=true;M.fit([...ll(q.geometry),...ll(c.geometry),[st.origin.lat,st.origin.lon],...st.zones.map(z=>[z.lat,z.lon])])}
  M.setRoutes(q,c);
- $('tgt').textContent=q.target?`${q.target.name} · ${CAT[catOf(q.target.type)][0]}`:'Hedef bulunamadı';
- $('big').innerHTML=[['',q.eta_min+' dk','yürüme'],['',Math.round(q.distance_m)+' m','mesafe'],[q.risk_distance_m>0?'bad':'ok',Math.round(q.risk_distance_m)+' m','riskli alanda yürüme']].map(([k,b,s])=>`<div class="${k}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
- const rows=[['Mesafe',Math.round(q.distance_m)+' m',Math.round(c.distance_m)+' m'],['Süre',q.eta_min+' dk',c.eta_min+' dk'],['Güvenlik',q.safety_score,c.safety_score],['Riskli alanda',Math.round(q.risk_distance_m)+' m',Math.round(c.risk_distance_m)+' m']];
- if(c.target&&q.target&&c.target.name!==q.target.name)rows.unshift(['Hedef',short(q.target.name),short(c.target.name)]);
- $('cmp').innerHTML=rows.map(([a,b,d])=>`<tr><td>${a}</td><td>${esc(b)}</td><td>${esc(d)}</td></tr>`).join('');
+ const cat=q.target?CAT[catOf(q.target.type)]:CAT.diger,name=q.target?q.target.name:'Hedef bulunamadı';
+ if($('tgt').textContent!==name){$('tgt').textContent=name;$('tgtbox').classList.remove('rise');void $('tgtbox').offsetWidth;$('tgtbox').classList.add('rise')}
+ $('tgtic').textContent=cat[2]||'·';$('tgtic').style.background=cat[1];$('tgtic').style.boxShadow=`0 8px 20px -8px ${cat[1]}`;
+ $('tgtsub').textContent=q.target?`${cat[0]} · ${(r.candidate_targets||[]).length} aday arasından QUBO seçti`:'';
+ tween($('eta'),q.eta_min,v=>v.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1}));
+ tween($('dist'),q.distance_m,v=>nf(v)+' m');tween($('riskm'),q.risk_distance_m,v=>nf(v)+' m');
+ $('riskline').className=q.risk_distance_m>0?'bad':'ok';
+ const sameT=c.target&&q.target&&c.target.name===q.target.name;
+ $('cmp').innerHTML=`<h2>Klasik rotaya göre</h2><p class="lab">${sameT?'İki rota da aynı hedefe gidiyor.':'Klasik rota başka hedefe gidiyor: '+esc(c.target?c.target.name:'yok')}</p>`+
+  bars('Riskli alanda yürüme',v=>nf(v)+' m',q.risk_distance_m,c.risk_distance_m)+
+  bars('Toplam mesafe',v=>nf(v)+' m',q.distance_m,c.distance_m)+
+  bars('Güvenlik skoru',v=>v.toFixed(0)+' / 100',q.safety_score,c.safety_score);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>$('cmp').querySelectorAll('u').forEach(u=>u.style.width=u.dataset.w+'%')));
  const s=r.solver,nm={qaoa:'QAOA (Qiskit Aer)',exact:'QUBO kesin çözüm',simulated_annealing:'QUBO tavlama'}[s.name]||s.name;
- $('solver1').textContent=`${nm} · ${s.num_qubits} kübit · ${s.total_seconds<1?Math.round(s.total_seconds*1000)+' ms':s.total_seconds+' sn'}`;
- $('solver2').textContent=`Koridordaki ${s.corridor_edges} sokak parçası zincir indirgemeyle ${s.reduced_edges} karar kenarına indi, QUBO enerjisi ${s.qubo_energy}. ${s.fallback_used?'Güvenlik kilidi devreye girdi: riskli alanlardan arındırılmış Dijkstra kullanıldı. ':''}Aday hedefler: ${(r.candidate_targets||[]).map(t=>t.name).join(', ')}. En riskli sokak skoru: kuantum ${q.min_edge_safety}, klasik ${c.min_edge_safety}. Motor: ${st.api?'Python backend':'tarayıcı (engine.js)'}.`;
+ $('solver1').textContent=`${nm} · ${s.num_qubits} kübit · ${s.total_seconds<1?Math.max(1,Math.round(s.total_seconds*1000))+' ms':s.total_seconds+' sn'}`;
+ $('qb').innerHTML=Array.from({length:s.num_qubits},(_,i)=>`<i class="on" style="animation-delay:${i*35}ms"></i>`).join('');
+ $('solver2').textContent=`Her kare bir kübit, yani QUBO'daki bir karar değişkeni. Koridordaki ${s.corridor_edges} sokak parçası zincir indirgemeyle ${s.reduced_edges} karar kenarına indi, QUBO enerjisi ${s.qubo_energy}. ${s.fallback_used?'Güvenlik kilidi devreye girdi: riskli alanlardan arındırılmış Dijkstra kullanıldı. ':''}Aday hedefler: ${(r.candidate_targets||[]).map(t=>t.name).join(', ')}. En riskli sokak skoru: kuantum ${q.min_edge_safety}, klasik ${c.min_edge_safety}. Motor: ${st.api?'Python backend':'tarayıcı (engine.js)'}.`;
 }
 async function run(){
  const id=++st.seq,zones=st.zones.map(({lat,lon,radius_m,label})=>({lat,lon,radius_m,label}));
  try{
-  if(!st.api){const t=performance.now(),r=engine.optimize(engine.nearest(st.origin.lat,st.origin.lon),zones,{hour:st.hour});show(r);$('status').textContent=`Rota ${Math.max(1,Math.round(performance.now()-t))} ms içinde yeniden çizildi.`;return}
+  if(!st.api){busy(true);setTimeout(()=>busy(false),450);const t=performance.now(),r=engine.optimize(engine.nearest(st.origin.lat,st.origin.lon),zones,{hour:st.hour});show(r);$('status').textContent=`Rota ${Math.max(1,Math.round(performance.now()-t))} ms içinde yeniden çizildi.`;return}
   const post=async s=>{const r=await (await fetch('/api/route/optimize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:st.origin,risk_zones:zones,blacklist:{use_saved:false},time:hourIso(st.hour),preferences:{solver:s}})})).json();if(r.detail)throw new Error(r.detail.message||'hata');return r};
-  $('status').textContent='Rota hesaplanıyor…';
+  $('status').textContent='Rota hesaplanıyor…';busy(true);
   const r1=await post('simulated_annealing');if(id!==st.seq)return;show(r1);$('status').textContent='Hızlı QUBO çözümü çizildi, QAOA doğruluyor…';
-  const r2=await post('auto');if(id!==st.seq)return;show(r2);$('status').textContent=r2.solver.name==='qaoa'?`QAOA rotayı ${r2.solver.total_seconds} sn içinde doğruladı.`:'Kübit sayısı yüksek, QUBO tavlamayla çözüldü.';
+  const r2=await post('auto');if(id!==st.seq)return;show(r2);busy(false);$('status').textContent=r2.solver.name==='qaoa'?`QAOA rotayı ${r2.solver.total_seconds} sn içinde doğruladı.`:'Kübit sayısı yüksek, QUBO tavlamayla çözüldü.';
  }catch(err){if(id!==st.seq)return;if(st.api){st.api=false;run()}else $('status').textContent='Rota bulunamadı: '+err.message}
 }
 function hourIso(h){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(h)}:00:00+03:00`}
 
 /* ---------- çevrimiçi / çevrimdışı geçişi ---------- */
-function setNet(on){$('net').className='net'+(on?' on':'');$('net').lastChild.textContent=on?'Çevrimiçi · Google Maps':'Çevrimdışı · Yerel Veri'}
-function mount(maker,on){if(M)M.destroy();M=maker();setNet(on);M.restyle();st.fitted=false;drawAll();run()}
-function goOffline(){if(!M||M.kind!=='leaflet')mount(LeafletMap,false)}
-async function goOnline(){try{if(!window.google?.maps)await loadGoogle(st.key);mount(GoogleMap,true)}catch(e){goOffline()}}
+function setNet(){const g=M&&M.kind==='google',s=M&&M.satOn&&M.satOn(),on=g||s;
+ $('net').className='net'+(on?' on':'');
+ $('net').lastChild.textContent=g?(st.sat?'Çevrimiçi · Google Maps · Uydu':'Çevrimiçi · Google Maps'):s?'Çevrimiçi · Uydu görüntüsü':'Çevrimdışı · Yerel Veri'}
+function mount(maker){if(M)M.destroy();M=maker();M.restyle();setNet();st.fitted=false;drawAll();run()}
+function goOffline(){if(!M||M.kind!=='leaflet')mount(LeafletMap)}
+async function goOnline(){try{if(!window.google?.maps)await loadGoogle(st.key);mount(GoogleMap)}catch(e){goOffline()}}
 window.addEventListener('offline',goOffline);
 window.addEventListener('online',()=>{if(st.key)goOnline()});
 
-function seg(gid,key,fn){$(gid).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(gid).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[key])})}
+const busy=on=>$('busy').classList.toggle('on',on);
+function pills(){document.querySelectorAll('.seg').forEach(g=>{let p=g.querySelector('.pill');if(!p){p=document.createElement('span');p.className='pill';g.prepend(p)}const b=g.querySelector('[aria-pressed=true]');p.style.width=b.offsetWidth+'px';p.style.transform=`translateX(${b.offsetLeft}px)`})}
+addEventListener('resize',pills);document.fonts&&document.fonts.ready.then(pills);
+function seg(gid,key,fn){$(gid).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(gid).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));pills();fn(b.dataset[key])})}
+$('handle').onclick=()=>{const o=$('sheet').classList.toggle('open');$('handle').setAttribute('aria-expanded',o)};
 seg('radii','r',v=>st.radius=+v);
 const theme=()=>document.documentElement.dataset.theme=night()?'dark':'light';
+seg('views','v',v=>{st.sat=v==='sat';st.satFail=false;M.restyle();setNet();drawAll()});
 seg('hours','h',v=>{st.hour=+v;theme();M.restyle();drawAll();run()});
-const setMode=m=>{st.mode=m;$('m-risk').setAttribute('aria-pressed',m==='risk');$('m-move').setAttribute('aria-pressed',m==='move')};
-$('m-risk').onclick=()=>setMode('risk');$('m-move').onclick=()=>setMode('move');
+seg('modes','m',m=>{st.mode=m;$('map').style.cursor=m==='risk'?'crosshair':'move'});
 
 async function boot(){
- theme();
+ theme();pills();
  D=window.VARDIM_DATA||await (await fetch('/web/pilot-data.json')).json();
  engine=new VardimEngine(D);
  if(!window.VARDIM_DATA){try{st.api=(await fetch('/api/health')).ok;const c=await (await fetch('/api/config')).json();st.key=c.google_maps_api_key||''}catch(e){st.api=false}}
