@@ -13,10 +13,19 @@ import { hashPin } from "../lib/hash";
 import { isoLocal } from "../lib/time";
 
 export type ScreenMode = "calculator" | "panel";
-export type PanelTab = "map" | "blacklist" | "demo";
+export type PanelTab = "map" | "blacklist" | "settings" | "demo";
 
 const USER_SALT = "usr_demo_01";
 const UNLOCK_KEY = "calc_u_pin";
+export const STEALTH_KEY = "vardim_stealth_enabled";
+
+function readInitialStealth(): boolean {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem(STEALTH_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export const DEFAULT_UNLOCK_PIN = "112";
 export const DEFAULT_NORMAL_PIN = "1234";
@@ -25,6 +34,7 @@ export const DEFAULT_DURESS_PIN = "9999";
 interface AppState {
   screen: ScreenMode;
   activeTab: PanelTab;
+  stealthEnabled: boolean;
   unlockPin: string;
 
   // Konum ve zaman (demo için saat seçilebilir: gece 23:10 / gündüz 14:00)
@@ -56,6 +66,7 @@ interface AppState {
   initApp: () => Promise<void>;
   unlockPanel: () => void;
   hideToCalculator: () => void;
+  setStealthEnabled: (enabled: boolean) => void;
   setActiveTab: (tab: PanelTab) => void;
   setUnlockPin: (pin: string) => void;
   setDemoHour: (hour: number) => void;
@@ -98,12 +109,19 @@ async function readBattery(): Promise<{ level_pct: number; charging: boolean }> 
   return { level_pct: 23, charging: false };
 }
 
-export const useAppStore = create<AppState>((set, get) => ({
-  screen: "calculator",
+export const useAppStore = create<AppState>((set, get) => {
+  const initialStealth = readInitialStealth();
+  return {
+  screen: initialStealth ? "calculator" : "panel",
   activeTab: "map",
+  stealthEnabled: initialStealth,
   unlockPin: (() => {
-    const saved = localStorage.getItem(UNLOCK_KEY);
-    return !saved || saved === "911" ? DEFAULT_UNLOCK_PIN : saved;
+    try {
+      const saved = typeof localStorage !== "undefined" ? localStorage.getItem(UNLOCK_KEY) : null;
+      return !saved || saved === "911" ? DEFAULT_UNLOCK_PIN : saved;
+    } catch {
+      return DEFAULT_UNLOCK_PIN;
+    }
   })(),
 
   userLocation: mockAdmin.homeLocation(),
@@ -152,7 +170,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   hideToCalculator() {
+    if (!get().stealthEnabled) return;
     set({ screen: "calculator", pickZoneMode: false, arrivalModalOpen: false });
+  },
+
+  setStealthEnabled(enabled) {
+    try {
+      localStorage.setItem(STEALTH_KEY, enabled ? "1" : "0");
+    } catch {
+      /* depolama erişilemezse sadece bellekte tut */
+    }
+    set((s) => ({
+      stealthEnabled: enabled,
+      screen: enabled ? s.screen : "panel",
+    }));
   },
 
   setActiveTab(tab) {
@@ -327,4 +358,5 @@ export const useAppStore = create<AppState>((set, get) => ({
   clearBanner() {
     set({ lastUiBanner: null });
   },
-}));
+  };
+});

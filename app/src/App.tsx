@@ -5,13 +5,18 @@ import { SecurityPanel } from "./components/SecurityPanel";
 
 export function App() {
   const screen = useAppStore((s) => s.screen);
+  const stealthEnabled = useAppStore((s) => s.stealthEnabled);
   const initApp = useAppStore((s) => s.initApp);
 
   useEffect(() => {
     void initApp();
   }, [initApp]);
 
-  return screen === "calculator" ? <CalculatorStealth /> : <SecurityPanel />;
+  useEffect(() => {
+    document.title = stealthEnabled ? "Hesap Makinesi" : "Vardım";
+  }, [stealthEnabled]);
+
+  return stealthEnabled && screen === "calculator" ? <CalculatorStealth /> : <SecurityPanel />;
 }
 
 export default App;
