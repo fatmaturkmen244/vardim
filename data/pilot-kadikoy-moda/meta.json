@@ -1,0 +1,11 @@
+{
+  "source": "overture",
+  "release": "2026-11-18.0",
+  "center": {
+    "lat": 40.9865,
+    "lon": 29.028
+  },
+  "radius_m": 800,
+  "license": "ODbL 1.0 (© OpenStreetMap katkıcıları) + CDLA-Permissive-2.0 (Overture places)",
+  "note": "OSM lit etiketi bu kaynakta yok; scripts/fetch_osm.py ile OSM'den yenileyin."
+}
