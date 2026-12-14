@@ -120,4 +120,9 @@ export function deleteBlacklist(id: string): Promise<null> {
   return call<null>("DELETE", `/blacklist/${id}`);
 }
 
+/** Gerçek backend (feat/backend-offline) ile normal/duress PIN hash senkronizasyonu. */
+export function syncPins(pinHash: string, duressPinHash: string): Promise<null> {
+  return call<null>("PUT", "/users/me/pins", { pin_hash: pinHash, duress_pin_hash: duressPinHash });
+}
+
 export { ApiError, NetworkError };

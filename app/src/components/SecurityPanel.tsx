@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useAppStore, type PanelTab } from "../store/useAppStore";
 import { SafetyMap } from "./SafetyMap";
 import { RouteComparisonCard } from "./RouteComparisonCard";
@@ -18,7 +19,18 @@ export function SecurityPanel() {
   const activeEvent = useAppStore((s) => s.activeEvent);
   const triggerLoading = useAppStore((s) => s.triggerLoading);
   const triggerSilentAlarm = useAppStore((s) => s.triggerSilentAlarm);
+  const pushLiveLocation = useAppStore((s) => s.pushLiveLocation);
   const openArrivalModal = useAppStore((s) => s.openArrivalModal);
+
+  // Aktif alarmda sözleşmedeki location_update_interval_s aralığıyla canlı konum gönder
+  useEffect(() => {
+    if (!activeEvent) return;
+    const ms = Math.max(5, activeEvent.location_update_interval_s || 15) * 1000;
+    const id = window.setInterval(() => {
+      void pushLiveLocation();
+    }, ms);
+    return () => window.clearInterval(id);
+  }, [activeEvent, pushLiveLocation]);
   const lastUiBanner = useAppStore((s) => s.lastUiBanner);
   const clearBanner = useAppStore((s) => s.clearBanner);
   const setPickZoneMode = useAppStore((s) => s.setPickZoneMode);
@@ -65,7 +77,7 @@ export function SecurityPanel() {
       {/* Ana içerik */}
       <main className="flex-1 w-full max-w-lg mx-auto px-4 py-3 pb-24 space-y-3">
         {/* Hızlı Acil Aksiyon Şeridi */}
-        <div>
+        <div className="space-y-2">
           {!activeEvent ? (
             <button
               type="button"
@@ -76,13 +88,26 @@ export function SecurityPanel() {
               {triggerLoading ? "Gönderiliyor..." : "Sessiz Alarm Gönder"}
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={openArrivalModal}
-              className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow cursor-pointer transition"
-            >
-              Eve Vardım / Güvendeyim
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={openArrivalModal}
+                className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow cursor-pointer transition"
+              >
+                Eve Vardım / Güvendeyim
+              </button>
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-[11px] text-slate-300">
+                <span className="truncate">Canlı takip aktif ({activeEvent.notified_contacts} kişi)</span>
+                <a
+                  href={activeEvent.live_location_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0 text-sky-400 hover:text-sky-300 font-semibold underline"
+                >
+                  Canlı Harita ↗
+                </a>
+              </div>
+            </>
           )}
         </div>
 

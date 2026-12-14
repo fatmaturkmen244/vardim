@@ -72,6 +72,7 @@ interface AppState {
   unblockItem: (id: string) => Promise<void>;
 
   triggerSilentAlarm: (source: TriggerSource) => Promise<void>;
+  pushLiveLocation: () => Promise<void>;
   openArrivalModal: () => void;
   closeArrivalModal: () => void;
   submitArrivalPin: (pin: string, status: "arrived" | "cancelled") => Promise<{ ok: boolean; message: string }>;
@@ -124,12 +125,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   lastUiBanner: null,
 
   async initApp() {
-    if (!mockAdmin.hasPins()) {
+    if (!mockAdmin.hasPins() || api.apiMode === "http") {
       const [normalHash, duressHash] = await Promise.all([
         hashPin(DEFAULT_NORMAL_PIN, USER_SALT),
         hashPin(DEFAULT_DURESS_PIN, USER_SALT),
       ]);
-      mockAdmin.registerPins(normalHash, duressHash);
+      if (!mockAdmin.hasPins()) {
+        mockAdmin.registerPins(normalHash, duressHash);
+      }
+      if (api.apiMode === "http") {
+        void api.syncPins(normalHash, duressHash).catch(() => {});
+      }
     }
     await get().fetchBlacklist();
     await get().refreshRoute();
@@ -258,6 +264,23 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Alarm gönderilemedi";
       set({ triggerLoading: false, lastUiBanner: `Hata: ${msg}` });
+    }
+  },
+
+  async pushLiveLocation() {
+    const { activeEvent, userLocation } = get();
+    if (!activeEvent) return;
+    try {
+      const battery = await readBattery();
+      await api.sendLocationUpdate(activeEvent.event_id, {
+        ...userLocation,
+        accuracy_m: 15,
+        source: "gps",
+        captured_at: isoLocal(),
+        battery,
+      });
+    } catch {
+      /* sessizce yeniden denenecek */
     }
   },
 

@@ -4,7 +4,17 @@ import type { LatLngExpression } from "leaflet";
 import { useAppStore } from "../store/useAppStore";
 import { mockAdmin } from "../api/mock/server";
 import { buildSampleDistrict, nodeIdFromPoi, toLatLon } from "../api/mock/cityGraph";
-import type { BlacklistItem, SafePointType } from "../api/types";
+import type { BlacklistItem, Route, SafePointType } from "../api/types";
+
+/** Hem v0.1 (`polyline`) hem v0.2 GeoJSON (`geometry.coordinates`) rota formatlarını destekler. */
+function routeToLatLngs(r?: Route | null): LatLngExpression[] {
+  if (!r) return [];
+  if (r.polyline?.length) return r.polyline.map((p) => [p.lat, p.lon]);
+  if (r.geometry?.type === "LineString" && r.geometry.coordinates?.length) {
+    return r.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+  }
+  return [];
+}
 
 const TYPE_META: Record<SafePointType, { label: string; color: string; short: string }> = {
   karakol: { label: "Karakol", color: "#3b82f6", short: "Polis" },
@@ -81,14 +91,8 @@ export function SafetyMap() {
     [blacklist],
   );
 
-  const quantumLine: LatLngExpression[] = useMemo(
-    () => (route?.quantum_route.polyline ?? []).map((p) => [p.lat, p.lon]),
-    [route],
-  );
-  const classicalLine: LatLngExpression[] = useMemo(
-    () => (route?.classical_shortest_route.polyline ?? []).map((p) => [p.lat, p.lon]),
-    [route],
-  );
+  const quantumLine: LatLngExpression[] = useMemo(() => routeToLatLngs(route?.quantum_route), [route]);
+  const classicalLine: LatLngExpression[] = useMemo(() => routeToLatLngs(route?.classical_shortest_route), [route]);
 
   const fitPoints = useMemo(() => {
     const all = [...quantumLine, ...classicalLine];

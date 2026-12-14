@@ -39,6 +39,8 @@ export function RouteComparisonCard() {
   if (!route) return null;
 
   const { quantum_route: q, classical_shortest_route: c, comparison: cmp, target_safe_point: sp, solver } = route;
+  const qViolations = q.blacklist_violations ?? q.risk_violations ?? 0;
+  const cViolations = c.blacklist_violations ?? c.risk_violations ?? 0;
 
   return (
     <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-3">
@@ -100,7 +102,7 @@ export function RouteComparisonCard() {
             {Math.round(q.distance_m)} m · {q.eta_min} dk
           </div>
           <div className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">
-            {q.blacklist_violations} kara liste ihlali
+            {qViolations} kara liste ihlali
           </div>
         </button>
 
@@ -127,12 +129,12 @@ export function RouteComparisonCard() {
           </div>
           <div
             className={`mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md ${
-              c.blacklist_violations > 0
+              cViolations > 0
                 ? "bg-red-500/20 text-red-300"
                 : "bg-slate-800 text-slate-300"
             }`}
           >
-            {c.blacklist_violations} kara liste ihlali
+            {cViolations} kara liste ihlali
           </div>
         </button>
       </div>

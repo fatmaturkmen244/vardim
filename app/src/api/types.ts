@@ -32,14 +32,22 @@ export interface SafePoint {
   lon: number;
 }
 
+export interface GeoJsonLineString {
+  type: "LineString";
+  coordinates: [number, number][]; // [lon, lat]
+}
+
 export interface Route {
-  polyline: LatLon[];
-  names: string[];
+  polyline?: LatLon[];
+  geometry?: GeoJsonLineString; // v0.2 GeoJSON uyumu
+  names?: string[];
   distance_m: number;
   eta_min: number;
   safety_score: number; // 0-100
   min_edge_safety: number; // 0-100
-  blacklist_violations: number;
+  blacklist_violations?: number;
+  risk_violations?: number; // v0.2
+  risk_distance_m?: number; // v0.2
 }
 
 export interface ApiErrorBody {
@@ -66,6 +74,14 @@ export interface BlacklistExtraPoint {
 
 export type SolverName = "auto" | "qaoa" | "simulated_annealing" | "exact";
 
+export interface RiskZoneInput {
+  lat: number;
+  lon?: number;
+  lng?: number;
+  radius_m?: number;
+  label?: string;
+}
+
 export interface RouteOptimizeRequest {
   location: Location;
   blacklist?: {
@@ -73,6 +89,7 @@ export interface RouteOptimizeRequest {
     extra_points?: BlacklistExtraPoint[];
     extra_business_ids?: string[];
   };
+  risk_zones?: RiskZoneInput[]; // v0.2: tek seferlik canlı kaçınma alanları
   time?: ISODateTime;
   preferences?: {
     mode?: "walk";
@@ -80,6 +97,7 @@ export interface RouteOptimizeRequest {
     preferred_types?: SafePointType[];
     target_poi_id?: string | null;
     max_detour_ratio?: number;
+    n_targets?: number; // v0.2
     solver?: SolverName;
   };
 }

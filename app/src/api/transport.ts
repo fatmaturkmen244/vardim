@@ -6,7 +6,7 @@
  */
 import type { ApiErrorBody } from "./types";
 
-export type HttpMethod = "GET" | "POST" | "DELETE";
+export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
 
 export interface TransportRequest {
   method: HttpMethod;
