@@ -364,9 +364,10 @@ def live_view(event_id: str, t: str, request: Request):
     if not ev or not secrets.compare_digest(ev["token"], t) or ev["token_exp"] < time.time():
         raise ApiError(404, "NOT_FOUND", "Bağlantı geçersiz veya süresi doldu")
     if "text/html" in request.headers.get("accept", ""):   # tarayıcı -> harita sayfası
-        return HTMLResponse(LIVE_PAGE)
-    return {"status": ev["status"], "location": ev["loc"], "battery_pct": ev["battery"],
-            "address_text": ev["address_text"]}
+        return HTMLResponse(LIVE_PAGE, headers={"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"})
+    return JSONResponse({"status": ev["status"], "location": ev["loc"], "battery_pct": ev["battery"],
+                         "address_text": ev["address_text"]},
+                        headers={"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"})
 
 
 # --- 3. emergency/arrived ---
