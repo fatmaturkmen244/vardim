@@ -46,7 +46,7 @@ BATTERY_CRITICAL = 15
 MAX_BAD_PIN = 3
 
 # Demo: app/ ekibinin varsayılan token'ı ("demo-jwt"). Üretimde VARDIM_DEV_AUTH=0 yapın.
-DEV_AUTH = os.getenv("VARDIM_DEV_AUTH", "1") == "1"
+DEV_AUTH = not security.IS_PRODUCTION and os.getenv("VARDIM_DEV_AUTH", "1") == "1"
 DEMO_PHONE = os.getenv("VARDIM_DEMO_CONTACT_PHONE")   # örn. +905551112233
 
 store = db.Store()
@@ -237,7 +237,9 @@ def pilot_info(hour: Optional[int] = None):
 
 @app.post("/api/auth/dev-token")
 def dev_token(user: str = "usr_demo"):
-    """Yalnızca demo: gerçek auth gelene kadar JWT üretir."""
+    """Development-only token generator; production must use real authentication."""
+    if security.IS_PRODUCTION:
+        raise ApiError(404, "NOT_FOUND", "Development token endpoint disabled")
     return {"token": security.make_jwt(user)}
 
 
@@ -260,6 +262,14 @@ def set_pins(p: PinsReq, uid: str = Depends(get_user)):
     if p.pin_hash == p.duress_pin_hash:
         raise ApiError(400, "VALIDATION_ERROR", "normal ve duress PIN farklı olmalı")
     store.set_pins(uid, security.hash_pin(p.pin_hash), security.hash_pin(p.duress_pin_hash))
+
+# --- privacy: self-service data erasure (only when no emergency is active) ---
+@app.delete("/api/users/me/data", status_code=204)
+def delete_my_personal_data(uid: str = Depends(get_user)):
+    """Delete the authenticated user's stored records, not other users' data."""
+    if store.has_active_emergency(uid):
+        raise ApiError(409, "ACTIVE_EMERGENCY", "Önce aktif acil durum kapatılmalı")
+    store.delete_user_data(uid)
 
 
 # --- 1. route/optimize ---
