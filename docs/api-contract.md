@@ -6,7 +6,7 @@ Bu belge `app/`, `backend/`, `sensors-offline/` ve `quantum-routing/` ekiplerini
 
 | Konu | Kural |
 |---|---|
-| Taban URL | `https://<host>/api` (yerelde `http://localhost:8000/api`) |
+| Taban URL | `https://<host>/api` (yerelde `http://127.0.0.1:4173/api`) |
 | Biçim | `Content-Type: application/json; charset=utf-8` |
 | Kimlik doğrulama | `Authorization: Bearer <jwt>`. Token cihazda güvenli depoda (Keychain / Keystore) tutulur. |
 | Koordinatlar | WGS84, `{"lat": 40.9936, "lon": 29.0298}` (ondalık derece) |
@@ -170,6 +170,27 @@ Kullanıcının konumundan en uygun açık güvenli noktayı seçer ve hibrit ku
 | `classical_shortest_route` | Yalnızca karşılaştırma içindir, kullanıcıya rota olarak **önerilmez**. Kara listeden habersizdir. |
 | `solver.fallback_used` | `null` \| `classical_safe_dijkstra` \| `offline_cache` |
 | `cache.valid_until` | sensors-offline bu süreye kadar rotayı önbellekte geçerli sayar. |
+
+---
+
+### v0.2 eklemeleri (canlı risk işaretleme)
+
+İstek gövdesine `risk_zones` eklendi: olay anında haritada işaretlenen ve **yalnızca bu istek için** geçerli kaçınma alanları (`[{lat, lng, radius_m, label}]`, `lon` da kabul edilir). `preferences.n_targets` (1-5, vars. 3) aday güvenli nokta sayısıdır; hedefi QUBO seçer.
+
+Yanıttaki her rota artık GeoJSON taşır ve riskli alan alanları şöyledir:
+
+```json
+"quantum_route": {
+  "geometry": {"type": "LineString", "coordinates": [[29.0262, 40.9842], "..."]},
+  "distance_m": 1096.0, "eta_min": 13.5, "safety_score": 63.2, "min_edge_safety": 40.1,
+  "risk_violations": 0, "risk_distance_m": 0.0,
+  "target": {"name": "Avrasya Hastanesi", "type": "hastane", "lat": 40.99105, "lon": 29.03214}
+},
+"candidate_targets": ["..."],
+"excluded_safe_points": ["riskli alan içinde kaldığı için hedef olamayan noktalar"]
+```
+
+`GET /api/pilot?hour=23`: pilot bölge, veri kaynağı ve güvenli noktalar (açık/kapalı) döner. Uygulama: `backend/app/main.py`.
 
 ---
 
@@ -350,3 +371,4 @@ Yanıt `201 Created`: oluşturulan öğe (`GET` öğe biçiminde).
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
 | v0.1 | 2026-12-14 | İlk taslak |
+| v0.2 | 2026-12-14 | `risk_zones`, GeoJSON rota geometrisi, `GET /api/pilot` |

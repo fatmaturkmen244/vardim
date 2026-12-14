@@ -1,0 +1,4 @@
+{
+  "//": "engine.js ve offline.js hem tarayicida hem Node testlerinde (require) calisir; ust klasordeki app/package.json ESM oldugu icin bu klasor CommonJS kalir.",
+  "type": "commonjs"
+}

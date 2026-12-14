@@ -1,0 +1,68 @@
+[
+  {
+    "id": "fake_call_01",
+    "file": "fake_call_01.mp3",
+    "duration_s": 40,
+    "voice": "synthetic Turkish male, HeyGen",
+    "gaps_s": [
+      [
+        5.246,
+        9.246
+      ],
+      [
+        13.225,
+        17.225
+      ],
+      [
+        20.589,
+        24.589
+      ]
+    ],
+    "format": "mono 24kHz 32kbps MP3, filtered 260-3400Hz",
+    "committed_audio": false
+  },
+  {
+    "id": "fake_call_02",
+    "file": "fake_call_02.mp3",
+    "duration_s": 42,
+    "voice": "synthetic Turkish female, HeyGen",
+    "gaps_s": [
+      [
+        4.951,
+        8.951
+      ],
+      [
+        14.242,
+        18.242
+      ],
+      [
+        23.455,
+        27.455
+      ]
+    ],
+    "format": "mono 24kHz 32kbps MP3, filtered 260-3400Hz",
+    "committed_audio": false
+  },
+  {
+    "id": "fake_call_03",
+    "file": "fake_call_03.mp3",
+    "duration_s": 38,
+    "voice": "synthetic Turkish male, HeyGen",
+    "gaps_s": [
+      [
+        4.172,
+        8.172
+      ],
+      [
+        12.933,
+        16.933
+      ],
+      [
+        20.344,
+        24.344
+      ]
+    ],
+    "format": "mono 24kHz 32kbps MP3, filtered 260-3400Hz",
+    "committed_audio": false
+  }
+]

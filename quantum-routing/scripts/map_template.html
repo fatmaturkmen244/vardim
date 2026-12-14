@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moda güvenli rota haritası</title>
+<meta name="claude:search" content="Kadıköy Moda'nın gerçek sokak ağı üzerinde, gece saatinde klasik en kısa yol ile kuantum (QAOA) güvenli rotayı karşılaştıran etkileşimli harita. Senaryo seçilir; iki rota, kara listedeki işletme bölgeleri ve açık güvenli noktalar haritada görünür, altında mesafe, güvenlik skoru ve kara liste karşılaştırması yer alır. Rota planlayıcı ve kuantum optimizasyon demosu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f2f4,#1a1320);--ink:light-dark(#1c1420,#f3edf5);--muted:light-dark(#6d5f72,#b3a6b9);--street:light-dark(#d8ccd6,#3b2e45);--major:light-dark(#bfb0bd,#55445f);--panel:light-dark(#ffffff,#241a2c);--line:light-dark(#e6dbe3,#34283e);--safe:light-dark(#00866e,#35e0b4);--short:light-dark(#d6331f,#ff6b57);--ban:light-dark(#d6331f,#ff6b57);--open:light-dark(#1c1420,#ffffff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,50px);line-height:1.05;font-weight:800;margin:0 0 10px;max-width:22ch}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px;font-weight:800}
+p{margin:0 0 10px;max-width:68ch}
+.lede{color:var(--muted);font-size:17px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.tabs button{font:600 15px Figtree,sans-serif;min-height:44px;padding:8px 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-align:left}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible{outline:3px solid var(--safe);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.map{background:var(--panel);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+svg{display:block;width:100%;height:auto}
+.figs{display:grid;gap:18px}
+.fig b{display:block;font-size:clamp(30px,4vw,44px);line-height:1;font-weight:800}
+.fig span{color:var(--muted);font-size:15px}
+.fig.safe b{color:var(--safe)}
+.rows{display:grid;gap:14px}
+.row h3{font-size:15px;margin:0 0 6px;font-weight:600}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px}
+.bar .t{height:14px;background:var(--line);border-radius:7px}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+.streets{font-size:15px;color:var(--muted)}
+.streets strong{color:var(--ink)}
+ul{margin:0;padding-left:20px}
+li{margin-bottom:6px;max-width:70ch}
+.note{font-size:13px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted)}
+.scroll{overflow-x:auto}
+.lbl{font:700 13px Figtree,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+@media(prefers-reduced-motion:no-preference){.rt{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1 id="headline">Kuantum rota, kara listedeki bölgeye hiç girmeden güvenli noktaya ulaştırıyor</h1>
+  <p class="lede">Kadıköy Moda'nın gerçek sokak ağı, saat 23:00. Kırmızı kesikli çizgi klasik en kısa yol (Dijkstra). Turkuaz çizgi ise QUBO/QAOA ile bulunan güvenli rota.</p>
+  <div class="tabs" id="tabs" role="group" aria-label="Senaryo"></div>
+ </div>
+</header>
+<main class="band" style="padding-top:0">
+ <div class="wrap grid">
+  <div class="map"><svg id="map" role="img" aria-label="Seçili senaryonun rota haritası"></svg></div>
+  <div>
+   <p id="sctitle" style="font-weight:600"></p>
+   <div class="figs" id="figs"></div>
+   <div class="rows" id="bars" style="margin-top:22px"></div>
+  </div>
+ </div>
+</main>
+<section class="band" style="padding-top:0">
+ <div class="wrap cols">
+  <div>
+   <h2>Hangi sokaklardan geçiyor?</h2>
+   <div class="streets" id="streets"></div>
+  </div>
+  <div>
+   <h2>Kuantum tarafında ne oldu?</h2>
+   <div id="qinfo"></div>
+  </div>
+ </div>
+</section>
+<section class="band" style="padding-top:0">
+ <div class="wrap cols">
+  <div>
+   <h2>Tüm senaryolar</h2>
+   <div class="scroll"><table id="tbl"><thead><tr><th>Senaryo</th><th>Klasik</th><th>Kuantum</th><th>QAOA optimum</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div>
+   <h2>Ne gerçek, ne varsayım?</h2>
+   <ul id="assume"></ul>
+   <p class="note" style="margin-top:10px">Kara listedeki işletmeler etkiyi göstermek için rota üzerindeki gerçek bir işletmenin konumundan seçildi ve adları gösterilmiyor. QAOA, Qiskit Aer simülatöründe çalıştı. Bu bir hackathon prototipidir; acil durumda 112'yi arayın.</p>
+  </div>
+ </div>
+</section>
+<script>const D=/*__DATA__*/null;</script>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kx=111320*Math.cos(D.center.lat*Math.PI/180),ky=110540;
+const P=(lat,lon)=>[(lon-D.center.lon)*kx,-(lat-D.center.lat)*ky];
+const MAJOR=new Set(['primary','secondary','tertiary','trunk','pedestrian']);
+const pathD=g=>g.map((p,i)=>{const [x,y]=P(p[0],p[1]);return (i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}).join('');
+const minor=D.streets.filter(s=>!MAJOR.has(s.c)).map(s=>pathD(s.g)).join('');
+const major=D.streets.filter(s=>MAJOR.has(s.c)).map(s=>pathD(s.g)).join('');
+const svg=document.getElementById('map');
+const KIND={karakol:'Karakol',hastane:'Hastane',eczane:'Eczane',market:'Market',petrol:'Petrol'};
+let cur=0;
+
+function bounds(sc){
+ const pts=[...sc.quantum_geom,...sc.classical_geom].map(p=>P(p[0],p[1]));
+ sc.blacklist.forEach(b=>{const [x,y]=P(b.lat,b.lon);pts.push([x-b.radius_m,y-b.radius_m],[x+b.radius_m,y+b.radius_m])});
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const pad=Math.max(x1-x0,y1-y0)*0.16+40;x0-=pad;x1+=pad;y0-=pad;y1+=pad;
+ const w=x1-x0,h=y1-y0,ar=0.82;
+ if(h/w<ar){const d=w*ar-h;y0-=d/2;y1+=d/2}else{const d=h/ar-w;x0-=d/2;x1+=d/2}
+ return [x0,y0,x1-x0,y1-y0];
+}
+
+function draw(){
+ const sc=D.scenarios[cur],[x0,y0,w,h]=bounds(sc),u=w/Math.max(320,Math.min(svg.clientWidth||700,900));
+ svg.setAttribute('viewBox',`${x0} ${y0} ${w} ${h}`);
+ const [ox,oy]=P(sc.origin.lat,sc.origin.lon),[tx,ty]=P(sc.target.lat,sc.target.lon);
+ const qEnd=sc.quantum_geom[Math.floor(sc.quantum_geom.length*0.45)],cEnd=sc.classical_geom[Math.floor(sc.classical_geom.length*0.55)];
+ const [qx,qy]=P(qEnd[0],qEnd[1]),[cx,cy]=P(cEnd[0],cEnd[1]);
+ const ban=sc.blacklist.map(b=>{const [x,y]=P(b.lat,b.lon);return `<circle cx="${x}" cy="${y}" r="${b.radius_m}" fill="var(--ban)" fill-opacity=".16" stroke="var(--ban)" stroke-width="${1.5*u}" stroke-dasharray="${4*u} ${3*u}"/><text class="lbl" x="${x}" y="${y-b.radius_m-6*u}" text-anchor="middle" fill="var(--ban)" style="font-size:${13*u}px;stroke-width:${4*u}px">${esc(b.label)}</text>`}).join('');
+ const safe=D.safe_points.map(s=>{const [x,y]=P(s.lat,s.lon);return `<circle cx="${x}" cy="${y}" r="${(s.open?5:3.5)*u}" fill="${s.open?'var(--safe)':'var(--major)'}" stroke="var(--panel)" stroke-width="${1.5*u}"><title>${esc(s.name)} (${esc(KIND[s.kind]||s.kind)}${s.open?', açık':', kapalı'})</title></circle>`}).join('');
+ const fs=`font-size:${13*u}px;stroke-width:${4*u}px`;
+ const an=x=>x>x0+w*0.55?['end',-8*u]:['start',8*u];
+ const [ca,cd]=an(cx),[qa,qd]=an(qx),ta=tx>x0+w*0.6?'end':tx<x0+w*0.4?'start':'middle',tdx=ta==='end'?10*u:ta==='start'?-10*u:0;
+ svg.innerHTML=`
+ <path d="${minor}" fill="none" stroke="var(--street)" stroke-width="${2*u}" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="${major}" fill="none" stroke="var(--major)" stroke-width="${3.5*u}" stroke-linecap="round" stroke-linejoin="round"/>
+ ${ban}${safe}
+ <path class="rt" d="${pathD(sc.classical_geom)}" fill="none" stroke="var(--short)" stroke-width="${4*u}" stroke-dasharray="${8*u} ${6*u}" stroke-linecap="round" stroke-linejoin="round"/>
+ <path class="rt" d="${pathD(sc.quantum_geom)}" fill="none" stroke="var(--safe)" stroke-width="${6*u}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".95"/>
+ <text class="lbl" x="${cx+cd}" y="${cy}" text-anchor="${ca}" fill="var(--short)" style="${fs}">Klasik en kısa · ${Math.round(sc.classical.distance_m)} m</text>
+ <text class="lbl" x="${qx+qd}" y="${qy+16*u}" text-anchor="${qa}" fill="var(--safe)" style="${fs}">Kuantum güvenli · ${Math.round(sc.quantum.distance_m)} m</text>
+ <circle cx="${ox}" cy="${oy}" r="${8*u}" fill="var(--open)" stroke="var(--panel)" stroke-width="${2.5*u}"/>
+ <text class="lbl" x="${ox}" y="${oy+22*u}" text-anchor="middle" fill="var(--ink)" style="${fs}">Başlangıç</text>
+ <rect x="${tx-9*u}" y="${ty-9*u}" width="${18*u}" height="${18*u}" rx="${4*u}" fill="var(--safe)" stroke="var(--panel)" stroke-width="${2.5*u}"/>
+ <text class="lbl" x="${tx+tdx}" y="${ty-15*u}" text-anchor="${ta}" fill="var(--ink)" style="${fs}">${esc(KIND[sc.target.type]||sc.target.type)}: ${esc(sc.target.name)}</text>`;
+}
+
+function side(){
+ const sc=D.scenarios[cur],c=sc.classical,q=sc.quantum;
+ document.getElementById('sctitle').textContent=sc.id+': '+sc.title;
+ const dd=q.distance_m-c.distance_m,ds=q.safety_score-c.safety_score;
+ document.getElementById('figs').innerHTML=[
+  ['safe',`${Math.round(q.blacklist_distance_m)} m`,`kara liste bölgesinde yürüme (klasik rota: ${Math.round(c.blacklist_distance_m)} m)`],
+  ['',`${ds>=0?'+':''}${ds.toFixed(1)}`,`güvenlik skoru farkı (${c.safety_score} → ${q.safety_score}, 100 üzerinden)`],
+  ['',`${dd>=0?'+':''}${Math.round(dd)} m`,`ek yürüme (${Math.round(c.distance_m)} → ${Math.round(q.distance_m)} m, yaklaşık ${q.eta_min} dk)`]
+ ].map(([k,b,s])=>`<div class="fig ${k}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+ const metr=[['Mesafe (m)','distance_m',Math.max(c.distance_m,q.distance_m)],['Güvenlik skoru','safety_score',100],['En riskli sokak','min_edge_safety',100],['Kara listede (m)','blacklist_distance_m',Math.max(c.blacklist_distance_m,q.blacklist_distance_m,1)]];
+ document.getElementById('bars').innerHTML=metr.map(([t,k,mx])=>`<div class="row"><h3>${t}</h3>
+  <div class="bar"><span>Klasik</span><div class="t"><i style="width:${(100*c[k]/mx).toFixed(1)}%;background:var(--short)"></i></div><em>${Math.round(c[k]*10)/10}</em></div>
+  <div class="bar"><span>Kuantum</span><div class="t"><i style="width:${(100*q[k]/mx).toFixed(1)}%;background:var(--safe)"></i></div><em>${Math.round(q[k]*10)/10}</em></div></div>`).join('');
+ const st=a=>a.length?a.map(esc).join(' → '):'-';
+ document.getElementById('streets').innerHTML=`<p><strong>Kuantum güvenli:</strong> ${st(sc.quantum_streets)}</p><p><strong>Klasik en kısa:</strong> ${st(sc.classical_streets)}</p>`;
+ const s=sc.solver,runs=sc.qaoa_runs,ok=runs.filter(r=>r.optimal).length,ex=sc.results.exact.solver.qubo_energy;
+ const gaps=runs.map(r=>(100*(r.energy-ex)/ex).toFixed(1));
+ document.getElementById('qinfo').innerHTML=`<p>Gerçek koridorda <strong>${s.corridor_edges}</strong> sokak parçası vardı. Rotanın gerçekten karar verdiği kavşaklara indirgenince <strong>${s.reduced_edges}</strong> kenar ve <strong>${s.num_qubits} kübit</strong> kaldı.</p>
+ <p>QAOA (Aer simülatörü, ${runs.length} farklı tohum) ${runs.length?`kesin optimumu <strong>${ok}/${runs.length}</strong> çalıştırmada buldu`:'çalıştırılmadı'}${runs.length&&ok<runs.length?`; diğerlerinde optimuma uzaklık %${gaps.filter((g,i)=>!runs[i].optimal).join(', %')} oldu`:''}. Ortalama süre ${runs.length?(runs.reduce((a,r)=>a+r.seconds,0)/runs.length).toFixed(1):'-'} sn.</p>
+ <p>Her çalıştırmada kara liste ihlali 0. Çözücü ihlalli bir rota üretseydi uygulama onu göstermeyip güvenli Dijkstra'ya geçerdi.${s.fallback_used?' <strong>Bu senaryoda yedek devreye girdi.</strong>':''}</p>`;
+ document.querySelectorAll('#tabs button').forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));
+}
+
+document.getElementById('tabs').innerHTML=D.scenarios.map((s,i)=>`<button id="tab-${esc(s.id)}" data-i="${i}">${esc(s.id)} · ${esc(s.title)}</button>`).join('');
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;draw();side();try{history.replaceState(null,'','#'+D.scenarios[cur].id.toLowerCase())}catch(_){}});
+document.querySelector('#tbl tbody').innerHTML=D.scenarios.map(s=>{const c=s.classical,q=s.quantum,r=s.qaoa_runs;return `<tr><td>${esc(s.id)}</td><td>${Math.round(c.distance_m)} m · ${c.safety_score} · kara liste ${Math.round(c.blacklist_distance_m)} m</td><td>${Math.round(q.distance_m)} m · ${q.safety_score} · kara liste ${Math.round(q.blacklist_distance_m)} m</td><td>${r.length?r.filter(x=>x.optimal).length+'/'+r.length:'-'}</td></tr>`}).join('');
+document.getElementById('assume').innerHTML=D.assumptions.map(a=>`<li>${esc(a)}</li>`).join('');
+const h=location.hash.slice(1),hi=D.scenarios.findIndex(s=>s.id.toLowerCase()===h);if(hi>=0)cur=hi;
+draw();side();
+const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+}
+</script>
+</body>
+</html>

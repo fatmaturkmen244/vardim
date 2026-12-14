@@ -1,0 +1,1922 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "qiskit": "2.6.3",
+    "qiskit_aer": "0.18.4",
+    "qiskit_optimization": "0.7.0"
+  },
+  "scenarios": [
+    {
+      "scenario": {
+        "id": "S1",
+        "title": "Gece 23:00, Ev -> en yakın açık güvenli nokta, kara liste: Kafe X",
+        "hour": 23,
+        "origin": 0
+      },
+      "blacklist": [
+        "Kafe X (failin işletmesi)"
+      ],
+      "results": {
+        "exact": {
+          "target_safe_point": {
+            "node_id": 8,
+            "name": "7/24 Petrol",
+            "type": "petrol",
+            "open_24_7": true,
+            "lat": 40.993593,
+            "lon": 29.02976
+          },
+          "quantum_route": {
+            "node_ids": [
+              0,
+              1,
+              4,
+              7,
+              8
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak C",
+              "Kavşak E",
+              "7/24 Petrol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993773,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.02976
+              }
+            ],
+            "distance_m": 821.0,
+            "eta_min": 10.1,
+            "safety_score": 68.8,
+            "min_edge_safety": 47.4,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              5,
+              8
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Kavşak D",
+              "7/24 Petrol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.02976
+              }
+            ],
+            "distance_m": 800.0,
+            "eta_min": 9.9,
+            "safety_score": 56.5,
+            "min_edge_safety": 43.1,
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 12.3
+          },
+          "solver": {
+            "name": "exact",
+            "backend": "cpu",
+            "num_qubits": 10,
+            "corridor_edges": 10,
+            "reduced_edges": 7,
+            "qubo_energy": 15.897,
+            "seconds": 0.002,
+            "fallback_used": null
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        },
+        "simulated_annealing": {
+          "target_safe_point": {
+            "node_id": 8,
+            "name": "7/24 Petrol",
+            "type": "petrol",
+            "open_24_7": true,
+            "lat": 40.993593,
+            "lon": 29.02976
+          },
+          "quantum_route": {
+            "node_ids": [
+              0,
+              1,
+              4,
+              7,
+              8
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak C",
+              "Kavşak E",
+              "7/24 Petrol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993773,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.02976
+              }
+            ],
+            "distance_m": 821.0,
+            "eta_min": 10.1,
+            "safety_score": 68.8,
+            "min_edge_safety": 47.4,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              5,
+              8
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Kavşak D",
+              "7/24 Petrol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.02976
+              }
+            ],
+            "distance_m": 800.0,
+            "eta_min": 9.9,
+            "safety_score": 56.5,
+            "min_edge_safety": 43.1,
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 12.3
+          },
+          "solver": {
+            "name": "simulated_annealing",
+            "backend": "cpu",
+            "num_qubits": 10,
+            "corridor_edges": 10,
+            "reduced_edges": 7,
+            "qubo_energy": 15.897,
+            "seconds": 0.329,
+            "fallback_used": null
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        },
+        "qaoa": {
+          "target_safe_point": {
+            "node_id": 8,
+            "name": "7/24 Petrol",
+            "type": "petrol",
+            "open_24_7": true,
+            "lat": 40.993593,
+            "lon": 29.02976
+          },
+          "quantum_route": {
+            "node_ids": [
+              0,
+              1,
+              4,
+              7,
+              8
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak C",
+              "Kavşak E",
+              "7/24 Petrol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993773,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.02976
+              }
+            ],
+            "distance_m": 821.0,
+            "eta_min": 10.1,
+            "safety_score": 68.8,
+            "min_edge_safety": 47.4,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              5,
+              8
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Kavşak D",
+              "7/24 Petrol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.02976
+              }
+            ],
+            "distance_m": 800.0,
+            "eta_min": 9.9,
+            "safety_score": 56.5,
+            "min_edge_safety": 43.1,
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 12.3
+          },
+          "solver": {
+            "name": "qaoa",
+            "backend": "aer_simulator",
+            "num_qubits": 10,
+            "corridor_edges": 10,
+            "reduced_edges": 7,
+            "qubo_energy": 15.897,
+            "seconds": 1.478,
+            "fallback_used": null,
+            "reps": 2,
+            "shots": 4096,
+            "optimizer_evals": "44"
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        }
+      },
+      "qaoa_runs": [
+        {
+          "seed": 0,
+          "energy": 15.897,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 1.478
+        },
+        {
+          "seed": 1,
+          "energy": 15.897,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 1.418
+        },
+        {
+          "seed": 2,
+          "energy": 15.897,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 1.428
+        },
+        {
+          "seed": 3,
+          "energy": 15.897,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 1.464
+        },
+        {
+          "seed": 4,
+          "energy": 15.897,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 1.47
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "id": "S2",
+        "title": "Gece 23:00, kara liste: Kafe X + failin evinin sokağı",
+        "hour": 23,
+        "origin": 0
+      },
+      "blacklist": [
+        "Kafe X (failin işletmesi)",
+        "Failin evinin sokağı"
+      ],
+      "results": {
+        "exact": {
+          "target_safe_point": {
+            "node_id": 9,
+            "name": "Nöbetçi Eczane",
+            "type": "eczane",
+            "open_24_7": true,
+            "lat": 40.991797,
+            "lon": 29.032141
+          },
+          "quantum_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              12,
+              9
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Market (22:00'de kapanır)",
+              "Nöbetçi Eczane"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.032379
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 821.0,
+            "eta_min": 10.1,
+            "safety_score": 56.5,
+            "min_edge_safety": 38.8,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              5,
+              9
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Kavşak D",
+              "Nöbetçi Eczane"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 800.0,
+            "eta_min": 9.9,
+            "safety_score": 56.0,
+            "min_edge_safety": 43.1,
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 0.5
+          },
+          "solver": {
+            "name": "exact",
+            "backend": "cpu",
+            "num_qubits": 12,
+            "corridor_edges": 10,
+            "reduced_edges": 8,
+            "qubo_energy": 18.927,
+            "seconds": 0.004,
+            "fallback_used": null
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                4,
+                7
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        },
+        "simulated_annealing": {
+          "target_safe_point": {
+            "node_id": 9,
+            "name": "Nöbetçi Eczane",
+            "type": "eczane",
+            "open_24_7": true,
+            "lat": 40.991797,
+            "lon": 29.032141
+          },
+          "quantum_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              12,
+              9
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Market (22:00'de kapanır)",
+              "Nöbetçi Eczane"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.032379
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 821.0,
+            "eta_min": 10.1,
+            "safety_score": 56.5,
+            "min_edge_safety": 38.8,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              5,
+              9
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Kavşak D",
+              "Nöbetçi Eczane"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 800.0,
+            "eta_min": 9.9,
+            "safety_score": 56.0,
+            "min_edge_safety": 43.1,
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 0.5
+          },
+          "solver": {
+            "name": "simulated_annealing",
+            "backend": "cpu",
+            "num_qubits": 12,
+            "corridor_edges": 10,
+            "reduced_edges": 8,
+            "qubo_energy": 18.927,
+            "seconds": 0.312,
+            "fallback_used": null
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                4,
+                7
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        },
+        "qaoa": {
+          "target_safe_point": {
+            "node_id": 9,
+            "name": "Nöbetçi Eczane",
+            "type": "eczane",
+            "open_24_7": true,
+            "lat": 40.991797,
+            "lon": 29.032141
+          },
+          "quantum_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              12,
+              9
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Market (22:00'de kapanır)",
+              "Nöbetçi Eczane"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.032379
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 821.0,
+            "eta_min": 10.1,
+            "safety_score": 56.5,
+            "min_edge_safety": 38.8,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              5,
+              9
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Kavşak D",
+              "Nöbetçi Eczane"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 800.0,
+            "eta_min": 9.9,
+            "safety_score": 56.0,
+            "min_edge_safety": 43.1,
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 0.5
+          },
+          "solver": {
+            "name": "qaoa",
+            "backend": "aer_simulator",
+            "num_qubits": 12,
+            "corridor_edges": 10,
+            "reduced_edges": 8,
+            "qubo_energy": 18.927,
+            "seconds": 2.405,
+            "fallback_used": null,
+            "reps": 2,
+            "shots": 4096,
+            "optimizer_evals": "49"
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                4,
+                7
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        }
+      },
+      "qaoa_runs": [
+        {
+          "seed": 0,
+          "energy": 18.927,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 2.405
+        },
+        {
+          "seed": 1,
+          "energy": 18.927,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 2.204
+        },
+        {
+          "seed": 2,
+          "energy": 18.927,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 2.205
+        },
+        {
+          "seed": 3,
+          "energy": 18.927,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 2.242
+        },
+        {
+          "seed": 4,
+          "energy": 18.927,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 2.168
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "id": "S3",
+        "title": "Gündüz 14:00, market tercihli, kara liste: Kafe X",
+        "hour": 14,
+        "origin": 0
+      },
+      "blacklist": [
+        "Kafe X (failin işletmesi)"
+      ],
+      "results": {
+        "exact": {
+          "target_safe_point": {
+            "node_id": 12,
+            "name": "Market (22:00'de kapanır)",
+            "type": "market",
+            "open_24_7": false,
+            "lat": 40.99,
+            "lon": 29.032379
+          },
+          "quantum_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              12
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Market (22:00'de kapanır)"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.032379
+              }
+            ],
+            "distance_m": 620.0,
+            "eta_min": 7.7,
+            "safety_score": 61.7,
+            "min_edge_safety": 52.0,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              12
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Market (22:00'de kapanır)"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.032379
+              }
+            ],
+            "distance_m": 620.0,
+            "eta_min": 7.7,
+            "safety_score": 61.7,
+            "min_edge_safety": 52.0,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "comparison": {
+            "extra_distance_m": 0.0,
+            "extra_distance_pct": 0.0,
+            "safety_gain": 0.0
+          },
+          "solver": {
+            "name": "exact",
+            "backend": "cpu",
+            "num_qubits": 12,
+            "corridor_edges": 10,
+            "reduced_edges": 8,
+            "qubo_energy": 13.328,
+            "seconds": 0.001,
+            "fallback_used": null
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        },
+        "simulated_annealing": {
+          "target_safe_point": {
+            "node_id": 12,
+            "name": "Market (22:00'de kapanır)",
+            "type": "market",
+            "open_24_7": false,
+            "lat": 40.99,
+            "lon": 29.032379
+          },
+          "quantum_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              12
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Market (22:00'de kapanır)"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.032379
+              }
+            ],
+            "distance_m": 620.0,
+            "eta_min": 7.7,
+            "safety_score": 61.7,
+            "min_edge_safety": 52.0,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              12
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Market (22:00'de kapanır)"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.032379
+              }
+            ],
+            "distance_m": 620.0,
+            "eta_min": 7.7,
+            "safety_score": 61.7,
+            "min_edge_safety": 52.0,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "comparison": {
+            "extra_distance_m": 0.0,
+            "extra_distance_pct": 0.0,
+            "safety_gain": 0.0
+          },
+          "solver": {
+            "name": "simulated_annealing",
+            "backend": "cpu",
+            "num_qubits": 12,
+            "corridor_edges": 10,
+            "reduced_edges": 8,
+            "qubo_energy": 13.328,
+            "seconds": 0.294,
+            "fallback_used": null
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        },
+        "qaoa": {
+          "target_safe_point": {
+            "node_id": 12,
+            "name": "Market (22:00'de kapanır)",
+            "type": "market",
+            "open_24_7": false,
+            "lat": 40.99,
+            "lon": 29.032379
+          },
+          "quantum_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              12
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Market (22:00'de kapanır)"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.032379
+              }
+            ],
+            "distance_m": 620.0,
+            "eta_min": 7.7,
+            "safety_score": 61.7,
+            "min_edge_safety": 52.0,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              0,
+              1,
+              2,
+              12
+            ],
+            "names": [
+              "Ev (kullanıcı)",
+              "Kavşak A",
+              "Kavşak B",
+              "Market (22:00'de kapanır)"
+            ],
+            "polyline": [
+              {
+                "lat": 40.99,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.99,
+                "lon": 29.032379
+              }
+            ],
+            "distance_m": 620.0,
+            "eta_min": 7.7,
+            "safety_score": 61.7,
+            "min_edge_safety": 52.0,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "comparison": {
+            "extra_distance_m": 0.0,
+            "extra_distance_pct": 0.0,
+            "safety_gain": 0.0
+          },
+          "solver": {
+            "name": "qaoa",
+            "backend": "aer_simulator",
+            "num_qubits": 12,
+            "corridor_edges": 10,
+            "reduced_edges": 8,
+            "qubo_energy": 13.328,
+            "seconds": 2.265,
+            "fallback_used": null,
+            "reps": 2,
+            "shots": 4096,
+            "optimizer_evals": "49"
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        }
+      },
+      "qaoa_runs": [
+        {
+          "seed": 0,
+          "energy": 13.328,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 2.265
+        },
+        {
+          "seed": 1,
+          "energy": 13.328,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 2.211
+        },
+        {
+          "seed": 2,
+          "energy": 13.328,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 2.453
+        },
+        {
+          "seed": 3,
+          "energy": 13.328,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 2.369
+        },
+        {
+          "seed": 4,
+          "energy": 13.328,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 2.443
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "id": "S4",
+        "title": "Gece 02:00, Park girişi -> Karakol, kara liste: Kafe X",
+        "hour": 2,
+        "origin": 3,
+        "target": 11
+      },
+      "blacklist": [
+        "Kafe X (failin işletmesi)"
+      ],
+      "results": {
+        "exact": {
+          "target_safe_point": {
+            "node_id": 11,
+            "name": "Karakol",
+            "type": "karakol",
+            "open_24_7": true,
+            "lat": 40.993593,
+            "lon": 29.032141
+          },
+          "quantum_route": {
+            "node_ids": [
+              3,
+              4,
+              7,
+              8,
+              11
+            ],
+            "names": [
+              "Park girişi",
+              "Kavşak C",
+              "Kavşak E",
+              "7/24 Petrol",
+              "Karakol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.991797,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993773,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 821.0,
+            "eta_min": 10.1,
+            "safety_score": 66.7,
+            "min_edge_safety": 38.8,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              3,
+              4,
+              5,
+              11
+            ],
+            "names": [
+              "Park girişi",
+              "Kavşak C",
+              "Kavşak D",
+              "Karakol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.991797,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 682.8,
+            "eta_min": 8.4,
+            "safety_score": 45.5,
+            "min_edge_safety": 34.5,
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 482.8
+          },
+          "comparison": {
+            "extra_distance_m": 138.2,
+            "extra_distance_pct": 20.2,
+            "safety_gain": 21.2
+          },
+          "solver": {
+            "name": "exact",
+            "backend": "cpu",
+            "num_qubits": 9,
+            "corridor_edges": 7,
+            "reduced_edges": 6,
+            "qubo_energy": 16.413,
+            "seconds": 0.0,
+            "fallback_used": null
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        },
+        "simulated_annealing": {
+          "target_safe_point": {
+            "node_id": 11,
+            "name": "Karakol",
+            "type": "karakol",
+            "open_24_7": true,
+            "lat": 40.993593,
+            "lon": 29.032141
+          },
+          "quantum_route": {
+            "node_ids": [
+              3,
+              4,
+              7,
+              8,
+              11
+            ],
+            "names": [
+              "Park girişi",
+              "Kavşak C",
+              "Kavşak E",
+              "7/24 Petrol",
+              "Karakol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.991797,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993773,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 821.0,
+            "eta_min": 10.1,
+            "safety_score": 66.7,
+            "min_edge_safety": 38.8,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              3,
+              4,
+              5,
+              11
+            ],
+            "names": [
+              "Park girişi",
+              "Kavşak C",
+              "Kavşak D",
+              "Karakol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.991797,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 682.8,
+            "eta_min": 8.4,
+            "safety_score": 45.5,
+            "min_edge_safety": 34.5,
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 482.8
+          },
+          "comparison": {
+            "extra_distance_m": 138.2,
+            "extra_distance_pct": 20.2,
+            "safety_gain": 21.2
+          },
+          "solver": {
+            "name": "simulated_annealing",
+            "backend": "cpu",
+            "num_qubits": 9,
+            "corridor_edges": 7,
+            "reduced_edges": 6,
+            "qubo_energy": 16.413,
+            "seconds": 0.345,
+            "fallback_used": null
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        },
+        "qaoa": {
+          "target_safe_point": {
+            "node_id": 11,
+            "name": "Karakol",
+            "type": "karakol",
+            "open_24_7": true,
+            "lat": 40.993593,
+            "lon": 29.032141
+          },
+          "quantum_route": {
+            "node_ids": [
+              3,
+              4,
+              7,
+              8,
+              11
+            ],
+            "names": [
+              "Park girişi",
+              "Kavşak C",
+              "Kavşak E",
+              "7/24 Petrol",
+              "Karakol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.991797,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993773,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 821.0,
+            "eta_min": 10.1,
+            "safety_score": 66.7,
+            "min_edge_safety": 38.8,
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "classical_shortest_route": {
+            "node_ids": [
+              3,
+              4,
+              5,
+              11
+            ],
+            "names": [
+              "Park girişi",
+              "Kavşak C",
+              "Kavşak D",
+              "Karakol"
+            ],
+            "polyline": [
+              {
+                "lat": 40.991797,
+                "lon": 29.025
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02738
+              },
+              {
+                "lat": 40.991797,
+                "lon": 29.02976
+              },
+              {
+                "lat": 40.993593,
+                "lon": 29.032141
+              }
+            ],
+            "distance_m": 682.8,
+            "eta_min": 8.4,
+            "safety_score": 45.5,
+            "min_edge_safety": 34.5,
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 482.8
+          },
+          "comparison": {
+            "extra_distance_m": 138.2,
+            "extra_distance_pct": 20.2,
+            "safety_gain": 21.2
+          },
+          "solver": {
+            "name": "qaoa",
+            "backend": "aer_simulator",
+            "num_qubits": 9,
+            "corridor_edges": 7,
+            "reduced_edges": 6,
+            "qubo_energy": 16.413,
+            "seconds": 1.484,
+            "fallback_used": null,
+            "reps": 2,
+            "shots": 4096,
+            "optimizer_evals": "56"
+          },
+          "blacklist": {
+            "banned_edges": [
+              [
+                2,
+                5
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                5,
+                11
+              ]
+            ],
+            "banned_nodes": [
+              5,
+              10
+            ]
+          }
+        }
+      },
+      "qaoa_runs": [
+        {
+          "seed": 0,
+          "energy": 16.413,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 1.484
+        },
+        {
+          "seed": 1,
+          "energy": 16.413,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 1.361
+        },
+        {
+          "seed": 2,
+          "energy": 16.413,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 1.641
+        },
+        {
+          "seed": 3,
+          "energy": 16.413,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 1.705
+        },
+        {
+          "seed": 4,
+          "energy": 16.413,
+          "fallback": null,
+          "optimal": true,
+          "seconds": 1.384
+        }
+      ]
+    }
+  ]
+}

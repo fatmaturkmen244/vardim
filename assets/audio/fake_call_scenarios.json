@@ -1,0 +1,173 @@
+[
+  {
+    "id": "fake_call_01",
+    "title": "İki dakika sonra seni alacağım",
+    "duration_s": 40,
+    "audio_filename": "fake_call_01.mp3",
+    "speaker": "yakın arkadaş veya abi",
+    "segments": [
+      {
+        "start_s": 0,
+        "end_s": 5,
+        "kind": "speech",
+        "text": "Alo, Zeynep? Ben çıktım şimdi, sen neredesin? Köşedeki marketin orada mısın?"
+      },
+      {
+        "start_s": 5,
+        "end_s": 9,
+        "kind": "silence",
+        "user_cue": "Evet, köşedeyim."
+      },
+      {
+        "start_s": 9,
+        "end_s": 15,
+        "kind": "speech",
+        "text": "Tamam, iki dakikaya oradayım. Sen ana caddede bekle, ara sokağa girme."
+      },
+      {
+        "start_s": 15,
+        "end_s": 19,
+        "kind": "silence",
+        "user_cue": "Tamam, bekliyorum."
+      },
+      {
+        "start_s": 19,
+        "end_s": 25,
+        "kind": "speech",
+        "text": "Konumun da bende açık. Seni görüyorum, bayağı yaklaşmışım."
+      },
+      {
+        "start_s": 25,
+        "end_s": 29,
+        "kind": "silence",
+        "user_cue": "Seni bekliyorum."
+      },
+      {
+        "start_s": 29,
+        "end_s": 36,
+        "kind": "speech",
+        "text": "Telefonu kapatma istersen, gelene kadar konuşalım. Az kaldı, şimdi oradayım."
+      },
+      {
+        "start_s": 36,
+        "end_s": 40,
+        "kind": "silence",
+        "user_cue": "Tamam."
+      }
+    ]
+  },
+  {
+    "id": "fake_call_02",
+    "title": "Evde seni bekliyoruz",
+    "duration_s": 42,
+    "audio_filename": "fake_call_02.mp3",
+    "speaker": "yakın arkadaş veya aile üyesi",
+    "segments": [
+      {
+        "start_s": 0,
+        "end_s": 6,
+        "kind": "speech",
+        "text": "Alo canım, nerede kaldın? Biz evde seni bekliyoruz, yemek de hazır."
+      },
+      {
+        "start_s": 6,
+        "end_s": 10,
+        "kind": "silence",
+        "user_cue": "Geliyorum, az kaldı."
+      },
+      {
+        "start_s": 10,
+        "end_s": 16,
+        "kind": "speech",
+        "text": "Canlı konumunu açmıştın ya, şimdi baktım. Bahariye tarafındasın değil mi?"
+      },
+      {
+        "start_s": 16,
+        "end_s": 20,
+        "kind": "silence",
+        "user_cue": "Evet, köşedeyim."
+      },
+      {
+        "start_s": 20,
+        "end_s": 27,
+        "kind": "speech",
+        "text": "Tamam, konumun açık kalsın. Biz de buradan takip ediyoruz. İstersen aşağı inelim."
+      },
+      {
+        "start_s": 27,
+        "end_s": 31,
+        "kind": "silence",
+        "user_cue": "Gerek yok, geliyorum."
+      },
+      {
+        "start_s": 31,
+        "end_s": 38,
+        "kind": "speech",
+        "text": "Ana caddeden gel sen. Telefonu da kapatma, eve girene kadar konuşuruz."
+      },
+      {
+        "start_s": 38,
+        "end_s": 42,
+        "kind": "silence",
+        "user_cue": "Tamam."
+      }
+    ]
+  },
+  {
+    "id": "fake_call_03",
+    "title": "Taksi kapıda bekliyor",
+    "duration_s": 38,
+    "audio_filename": "fake_call_03.mp3",
+    "speaker": "taksi sürücüsü",
+    "segments": [
+      {
+        "start_s": 0,
+        "end_s": 5,
+        "kind": "speech",
+        "text": "Alo, iyi akşamlar. Taksi için arıyorum, Zeynep Hanım siz misiniz?"
+      },
+      {
+        "start_s": 5,
+        "end_s": 9,
+        "kind": "silence",
+        "user_cue": "Evet, benim."
+      },
+      {
+        "start_s": 9,
+        "end_s": 15,
+        "kind": "speech",
+        "text": "Ben geldim, ana caddenin köşesinde bekliyorum. Siz hangi taraftasınız?"
+      },
+      {
+        "start_s": 15,
+        "end_s": 19,
+        "kind": "silence",
+        "user_cue": "Evet, köşedeyim."
+      },
+      {
+        "start_s": 19,
+        "end_s": 25,
+        "kind": "speech",
+        "text": "Tamamdır, bulunduğunuz yerden ayrılmayın. Ben hemen o tarafa yanaşıyorum."
+      },
+      {
+        "start_s": 25,
+        "end_s": 29,
+        "kind": "silence",
+        "user_cue": "Tamam, bekliyorum."
+      },
+      {
+        "start_s": 29,
+        "end_s": 34,
+        "kind": "speech",
+        "text": "Telefon açık kalsın, sizi görünce haber vereceğim. Buradayım zaten."
+      },
+      {
+        "start_s": 34,
+        "end_s": 38,
+        "kind": "silence",
+        "user_cue": "Tamam."
+      }
+    ]
+  }
+]

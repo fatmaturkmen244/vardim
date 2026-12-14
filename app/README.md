@@ -37,3 +37,11 @@ VITE_API_MODE=http VITE_API_BASE_URL=http://localhost:8000/api npm run dev
 npm test       # Mock rota motoru (benchmark.md doğrulaması) + API sözleşme testleri
 npm run build  # TypeScript tip kontrolü + üretim derlemesi
 ```
+
+## web/ (2. faz prototipi)
+
+- `web/index.html`: tek ekran harita arayüzü. Anahtar varsa Google Maps + Places (çevrimiçi), yoksa Leaflet + yerel Overture/OSM altlığı (çevrimdışı). Backend'e (`/api/route/optimize`) bağlanır; backend yoksa `engine.js` ile tarayıcıda çözer. Ayrıntı: kök README, "Çevrimiçi ve çevrimdışı harita".
+- `web/engine.js`: aynı rota modelinin tarayıcı sürümü (QUBO kesin çözüm / tavlama). Backend yoksa devreye girer.
+- `web/standalone.html`: veri ve motor gömülü, tek dosya. `python quantum-routing/scripts/export_web_data.py` ile üretilir.
+
+Başlatma: repo kökünde `python run_demo.py`.

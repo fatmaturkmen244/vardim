@@ -1,0 +1,11 @@
+candidate_id,demo_name,status,verified_real_name,verified_address,verified_type,source_url,checked_at,checked_by,opening_hours_evidence,notes
+poi_001,Bahariye Demo Gece Marketi,UNVERIFIED,,,,,,,,
+poi_002,Moda Demo Nöbetçi Eczanesi,UNVERIFIED,,,,,,,,
+poi_003,Kadıköy Demo Polis Merkezi,UNVERIFIED,,,,,,,,
+poi_004,Söğütlüçeşme Demo Akaryakıt,UNVERIFIED,,,,,,,,
+poi_005,Kadıköy Demo Acil Servis,UNVERIFIED,,,,,,,,
+poi_006,Moda Demo Gece Marketi,UNVERIFIED,,,,,,,,
+poi_007,Altıyol Demo 7/24 Market,UNVERIFIED,,,,,,,,
+poi_008,Hasanpaşa Demo Akaryakıt,UNVERIFIED,,,,,,,,
+poi_009,Yeldeğirmeni Demo Nöbetçi Eczanesi,UNVERIFIED,,,,,,,,
+poi_010,Rıhtım Demo Polis Noktası,UNVERIFIED,,,,,,,,

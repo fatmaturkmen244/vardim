@@ -1,0 +1,1319 @@
+{
+"type": "FeatureCollection",
+"features": [
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.034959,
+40.987966
+]
+},
+"properties": {
+"id": "overture:789a5e64-6664-452a-9b59-037c9c60e651",
+"kind": "market",
+"name": "Migros Jet",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.029146,
+40.985123
+]
+},
+"properties": {
+"id": "overture:5d680f15-0f73-41de-95fd-7def7c1c5302",
+"kind": "market",
+"name": "Şok Market",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.03098,
+40.986262
+]
+},
+"properties": {
+"id": "overture:18a3f036-6bee-424c-9dee-127db93a891b",
+"kind": "market",
+"name": "Şok",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.03083,
+40.986156
+]
+},
+"properties": {
+"id": "overture:65f69141-7ecf-43c0-a90e-ed224357a603",
+"kind": "market",
+"name": "Hasırcıbaşı Gıda",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.033367,
+40.986897
+]
+},
+"properties": {
+"id": "overture:8729373d-b539-4ca7-83f9-b15f3865eb5a",
+"kind": "market",
+"name": "Migros Jet",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.03318,
+40.98756
+]
+},
+"properties": {
+"id": "overture:88ae09cf-dc5b-455e-975c-77ddc17a0ec1",
+"kind": "market",
+"name": "Karakuş Market",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "convenience_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.033766,
+40.987619
+]
+},
+"properties": {
+"id": "overture:1713b029-0e3a-4703-84a0-c4a84df3d103",
+"kind": "karakol",
+"name": "Kadıköy İlçe Emniyet Müdürlüğü Çocuk Büro Amirliği",
+"open_24_7": true,
+"opening_hours": null,
+"source_tag": "police_station"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.033542,
+40.98808
+]
+},
+"properties": {
+"id": "overture:ef95d549-a464-4965-9e66-d7eb46167a83",
+"kind": "market",
+"name": "Migros Jet",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.03335,
+40.988275
+]
+},
+"properties": {
+"id": "overture:676e4aae-038a-4588-915d-f6458334cd12",
+"kind": "market",
+"name": "Almina Tekel",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.031737,
+40.988154
+]
+},
+"properties": {
+"id": "overture:b46392da-09f6-47b8-983c-5db2736aa4de",
+"kind": "market",
+"name": "CarrefourSA",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "convenience_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.029618,
+40.98943
+]
+},
+"properties": {
+"id": "overture:4d875073-b11b-4a53-ae94-7183f3fa8b8c",
+"kind": "eczane",
+"name": "nesa ortopedi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.029209,
+40.990395
+]
+},
+"properties": {
+"id": "overture:0e580071-9206-4997-945e-e771a8051770",
+"kind": "market",
+"name": "Kizgin BOĞA",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.03149,
+40.989761
+]
+},
+"properties": {
+"id": "overture:fa4cc7f2-51f6-43dc-bfa9-15f49cbd557f",
+"kind": "eczane",
+"name": "Altıyol Merkez Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.031871,
+40.990457
+]
+},
+"properties": {
+"id": "overture:e173ae48-7344-4018-be9f-d3416ba65aff",
+"kind": "market",
+"name": "Şok",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.03233,
+40.98902
+]
+},
+"properties": {
+"id": "overture:89aedb98-b574-4eda-a76a-76e9c5b76319",
+"kind": "eczane",
+"name": "Serra Eczanesi Kadıköy",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.032423,
+40.99249
+]
+},
+"properties": {
+"id": "overture:3205426b-a97f-4694-8202-c813200967ee",
+"kind": "market",
+"name": "Şok Mini",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.03382,
+40.991599
+]
+},
+"properties": {
+"id": "overture:7f17ed3b-3ebd-4a48-a4ca-46540036d684",
+"kind": "market",
+"name": "Güneykaya Zeytin Yağı",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.03214,
+40.99105
+]
+},
+"properties": {
+"id": "overture:8a0d5a61-67f4-4295-8828-b5c3acf4f497",
+"kind": "hastane",
+"name": "Avrasya Hastanesi",
+"open_24_7": true,
+"opening_hours": null,
+"source_tag": "hospital"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.032603,
+40.991859
+]
+},
+"properties": {
+"id": "overture:89144d91-a8c7-411e-90fe-d112efa6a52f",
+"kind": "eczane",
+"name": "Akın Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.029175,
+40.992011
+]
+},
+"properties": {
+"id": "overture:334d5752-5031-4017-b770-986cefc8b698",
+"kind": "eczane",
+"name": "Trend Medikal",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.031287,
+40.992422
+]
+},
+"properties": {
+"id": "overture:f19a5795-5049-4613-b318-e6b824b55a5c",
+"kind": "market",
+"name": "Rasimpaşa Kadıköy İstanbul",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.028387,
+40.99278
+]
+},
+"properties": {
+"id": "overture:2b3f9e7f-4087-4f35-b336-04e11e2c498f",
+"kind": "eczane",
+"name": "Yeni Kadıköy Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.025446,
+40.992706
+]
+},
+"properties": {
+"id": "overture:c3b887fb-aa94-4428-96cf-09ca610b56a7",
+"kind": "eczane",
+"name": "Taner Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.023531,
+40.99259
+]
+},
+"properties": {
+"id": "overture:0bd2bfc2-784d-4a1b-8be5-8cce96ea00df",
+"kind": "eczane",
+"name": "Rana Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02531,
+40.991903
+]
+},
+"properties": {
+"id": "overture:5348fd8d-1be0-49ac-b06c-4b604f81a76d",
+"kind": "eczane",
+"name": "Sakura Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.024178,
+40.991018
+]
+},
+"properties": {
+"id": "overture:fe2a00e7-3c18-48bd-aade-613015b0a59c",
+"kind": "eczane",
+"name": "Kadıköy Çarşı Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.024863,
+40.991136
+]
+},
+"properties": {
+"id": "overture:7f6425a4-0a40-46ba-bb14-4fd5aff5420e",
+"kind": "eczane",
+"name": "Ayşe Lerzan Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.026984,
+40.991013
+]
+},
+"properties": {
+"id": "overture:34ba29f4-e1ab-4930-9cdb-602d7cddf347",
+"kind": "eczane",
+"name": "Gülhane Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.027104,
+40.991872
+]
+},
+"properties": {
+"id": "overture:8beedf77-173f-4d4b-807a-bd9aa0ab4149",
+"kind": "market",
+"name": "Osmanağa Kadıköy İstanbul",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02787,
+40.99151
+]
+},
+"properties": {
+"id": "overture:9fd18a2b-47d8-459d-8a2e-78af453985ad",
+"kind": "market",
+"name": "Abamor Natural",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.028502,
+40.991458
+]
+},
+"properties": {
+"id": "overture:59107a97-ea4d-4ffe-9eeb-19917a3c9ab0",
+"kind": "market",
+"name": "Çetinkaya Kuruyemiş",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.028833,
+40.991522
+]
+},
+"properties": {
+"id": "overture:a61452be-2f18-4779-80ca-90d863469c6a",
+"kind": "market",
+"name": "Halitağa Kadıköy İstanbul",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.026849,
+40.990826
+]
+},
+"properties": {
+"id": "overture:8febee1c-a78a-46b8-9e91-d39e146a9ae9",
+"kind": "eczane",
+"name": "Çarşı Zırhlıoğlu Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.027331,
+40.990075
+]
+},
+"properties": {
+"id": "overture:5a20dcf7-a363-4ff0-ab6b-5adf7c22362c",
+"kind": "market",
+"name": "Kırtasiyeci Kadıköy İstanbul",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.027952,
+40.989481
+]
+},
+"properties": {
+"id": "overture:d5211b12-1fed-400e-8630-21f54fb817aa",
+"kind": "market",
+"name": "Şok",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.028519,
+40.989272
+]
+},
+"properties": {
+"id": "overture:ccc17228-c42d-415e-bd3f-183f8fc9d411",
+"kind": "eczane",
+"name": "Zeplin Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.028555,
+40.988909
+]
+},
+"properties": {
+"id": "overture:3c26513c-5890-48c8-9cee-5c1c3479830a",
+"kind": "market",
+"name": "Şok",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.028407,
+40.988428
+]
+},
+"properties": {
+"id": "overture:c44c00f9-5289-457d-8141-31d3ea44e671",
+"kind": "eczane",
+"name": "Bahariye Yavuz Eczanesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.026802,
+40.989135
+]
+},
+"properties": {
+"id": "overture:654e911c-3258-4144-ac2a-5be3dc5f4563",
+"kind": "market",
+"name": "Şok",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02351,
+40.989292
+]
+},
+"properties": {
+"id": "overture:12a0a28b-00a2-48e7-9088-e26cedad2035",
+"kind": "market",
+"name": "Namlı Hipermarketleri",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02486,
+40.989821
+]
+},
+"properties": {
+"id": "overture:3b51a303-5eaa-4aa8-9ddd-59e2b646c83e",
+"kind": "market",
+"name": "Altındoğa Kuruyemiş",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02493,
+40.989938
+]
+},
+"properties": {
+"id": "overture:1199d704-d8b9-400e-a9b1-ec83c95e1f45",
+"kind": "market",
+"name": "Brezilya Kurukahve ve Kuruyemis",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.024854,
+40.990073
+]
+},
+"properties": {
+"id": "overture:567e2333-0298-4b35-94f3-433c92dedcdc",
+"kind": "market",
+"name": "Ecevitler Gurme Şarküteri",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02504,
+40.990478
+]
+},
+"properties": {
+"id": "overture:4a0b7e04-ea2e-455b-b577-749828f0bec3",
+"kind": "market",
+"name": "Timsahlı Mısır Çarşısı",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.025814,
+40.990312
+]
+},
+"properties": {
+"id": "overture:ec1d0e20-6686-457d-9140-90863d0ce4e1",
+"kind": "market",
+"name": "Altınoluk Z.Yağları - Kadıköy",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "convenience_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.025433,
+40.990669
+]
+},
+"properties": {
+"id": "overture:464241e3-d67e-4849-b670-f9191ba221ae",
+"kind": "market",
+"name": "Derya kuruyemis kadikoy",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02541,
+40.99063
+]
+},
+"properties": {
+"id": "overture:77b353a4-5971-4dcf-9398-29b7c4b680de",
+"kind": "market",
+"name": "Palmiye Gurme Kuruyemiş & Aktar",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.025138,
+40.990541
+]
+},
+"properties": {
+"id": "overture:e018c9f0-79e0-4077-b5ef-5e005fcdf94f",
+"kind": "market",
+"name": "Kadıköy Çarşı",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.023429,
+40.990602
+]
+},
+"properties": {
+"id": "overture:5dddda80-891a-4c7c-b628-6a6dfc95f918",
+"kind": "market",
+"name": "Vakıflar Kadıköy Şubesi",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "convenience_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02289,
+40.98982
+]
+},
+"properties": {
+"id": "overture:d2413b69-f2bc-4b08-a0d2-f981fc8d9216",
+"kind": "market",
+"name": "Migros",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.025694,
+40.986367
+]
+},
+"properties": {
+"id": "overture:fba70921-b28b-48bb-b42c-064ef6a71f2c",
+"kind": "market",
+"name": "M Migros",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.024539,
+40.987349
+]
+},
+"properties": {
+"id": "overture:0e817553-e7a9-4a08-b6b3-4fa093389a5d",
+"kind": "market",
+"name": "BiM",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.024789,
+40.988157
+]
+},
+"properties": {
+"id": "overture:e01e1e86-f4cd-4996-b9c7-2cea037a8180",
+"kind": "market",
+"name": "Caferağa Kadıköy İstanbul",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02503,
+40.988223
+]
+},
+"properties": {
+"id": "overture:2a850dca-d13b-43ce-be32-e2d1dfdb3ed8",
+"kind": "market",
+"name": "A101",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.025176,
+40.98816
+]
+},
+"properties": {
+"id": "overture:5ae547bc-3c7b-4277-b4ba-8b93837ec8fb",
+"kind": "market",
+"name": "CarrefourSA",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "convenience_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.027476,
+40.987327
+]
+},
+"properties": {
+"id": "overture:27826cb7-49e9-402a-925c-b4435409ee1e",
+"kind": "eczane",
+"name": "Marmara Tıp Aletleri",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.026391,
+40.98787
+]
+},
+"properties": {
+"id": "overture:5f819565-d3bc-403b-844a-88cdc92a6cde",
+"kind": "market",
+"name": "lezzetdeposu",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.028413,
+40.987553
+]
+},
+"properties": {
+"id": "overture:ada40a0a-0f60-49df-a8ed-766c9d23c4f7",
+"kind": "eczane",
+"name": "Watsons Bahariye",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02765,
+40.98747
+]
+},
+"properties": {
+"id": "overture:5c0e5136-025b-4734-8fa3-0dca17a4112c",
+"kind": "market",
+"name": "DenİZ Tekel",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "convenience_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02783,
+40.98735
+]
+},
+"properties": {
+"id": "overture:0c6782b5-bbef-4263-88fd-21aad2c5aef4",
+"kind": "market",
+"name": "Migros Türkiye",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.028052,
+40.987273
+]
+},
+"properties": {
+"id": "overture:5fe7fe2b-f107-440b-9711-a72998caad9d",
+"kind": "market",
+"name": "Migros Jet",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.027978,
+40.985325
+]
+},
+"properties": {
+"id": "overture:c384178d-4de3-416f-a588-50f06811d4ee",
+"kind": "market",
+"name": "Bahariye Kadıköy İstanbul",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02725,
+40.9849
+]
+},
+"properties": {
+"id": "overture:1fc2aa04-3080-4185-97c2-cd51bfd11f33",
+"kind": "market",
+"name": "Migros",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.025037,
+40.985654
+]
+},
+"properties": {
+"id": "overture:1f46ec32-5806-474b-b174-2a84a42cee28",
+"kind": "eczane",
+"name": "Mine Pharmacy",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.02545,
+40.98488
+]
+},
+"properties": {
+"id": "overture:02e4b431-9ea6-449c-bb23-e74bd72dc794",
+"kind": "market",
+"name": "CarrefourSA",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "convenience_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.024301,
+40.984136
+]
+},
+"properties": {
+"id": "overture:114e8705-9727-41ba-8e24-7b2e76ba567d",
+"kind": "eczane",
+"name": "Moda Zirhlioglu Pharmacy",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "pharmacy"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.025844,
+40.983672
+]
+},
+"properties": {
+"id": "overture:6c5ac5aa-844a-4b7e-9e54-e4af970e27a5",
+"kind": "market",
+"name": "Şok",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.027379,
+40.983938
+]
+},
+"properties": {
+"id": "overture:ea16a522-463f-4fe8-9824-03b332941497",
+"kind": "market",
+"name": "Mopas",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.027592,
+40.984036
+]
+},
+"properties": {
+"id": "overture:8091b0c4-87f3-432c-9905-b89e112aa3b1",
+"kind": "market",
+"name": "Şok",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.026882,
+40.984689
+]
+},
+"properties": {
+"id": "overture:592d6919-6d2e-4ea1-8914-18bf83548d47",
+"kind": "market",
+"name": "Kase Market",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.023604,
+40.982885
+]
+},
+"properties": {
+"id": "overture:83ac71ae-52eb-4e93-84d9-7a83ea8cd591",
+"kind": "market",
+"name": "CarrefourSA",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.023502,
+40.982648
+]
+},
+"properties": {
+"id": "overture:4ebf5fc5-f80b-48b4-8a99-b74849001cd8",
+"kind": "market",
+"name": "Şok",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "grocery_store"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+29.030994,
+40.983018
+]
+},
+"properties": {
+"id": "overture:3b82c508-53ad-47d6-af32-2b0fe5d0b67a",
+"kind": "market",
+"name": "GÜNaydin Gida & Tekel",
+"open_24_7": false,
+"opening_hours": null,
+"source_tag": "convenience_store"
+}
+}
+]
+}
