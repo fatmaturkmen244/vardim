@@ -6,7 +6,7 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Literal
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
@@ -166,7 +166,7 @@ class LocUpdate(Location):
 
 class ArrivedReq(BaseModel):
     event_id: str
-    status: str                       # arrived | cancelled
+    status: Literal["arrived", "cancelled"]
     pin_hash: Optional[str] = None
     location: Optional[Location] = None
     arrived_poi_id: Optional[str] = None
@@ -379,7 +379,7 @@ async def arrived(req: ArrivedReq, uid: str = Depends(get_user)):
     # İki kontrol de her zaman yapılır: yanıt süresi PIN türünden bağımsız kalsın.
     is_duress = security.pin_matches(req.pin_hash, u["duress_pin"])
     is_normal = security.pin_matches(req.pin_hash, u["pin"])
-    if req.status == "cancelled":
+    if req.status == "cancelled" and is_normal:
         ev["status"] = "cancelled"
         store.save_event(ev)
         await _notify(ev, "Yanlış alarm, iptal edildi")
