@@ -7,7 +7,7 @@ describe("mobil kabuk (Capacitor)", () => {
   it("uygulama adı, paket kimliği ve rota arayüzü klasörü", () => {
     expect(config.appId).toBe("com.vardim.app");
     expect(config.appName).toBe("Vardım");
-    expect(config.webDir).toBe("dist-mobile");
+    expect(config.webDir).toBe("dist");
   });
   it("istekler native HTTP ile gider (telefondan LAN backend'e)", () => {
     expect(config.plugins?.CapacitorHttp?.enabled).toBe(true);

@@ -37,12 +37,11 @@ jobs:
           java-version: 21
       - name: Web derlemesi ve Android'e kopyalama
         env:
-          # Varsa gerçek Google Maps açılır; yoksa uygulama çevrimdışı haritayla çalışır.
-          # Anahtar repoya girmez, yalnızca APK'nın içindeki sayfaya yazılır.
-          GOOGLE_MAPS_MOBILE_KEY: ${{ secrets.GOOGLE_MAPS_MOBILE_KEY }}
+          # Varsa gerçek Google Maps açılır; yoksa uygulama çevrimdışı Leaflet haritayla çalışır.
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_MOBILE_KEY }}
         run: |
           npm ci
-          npm run build:app
+          npm run build
           npx cap sync android
       - name: Debug APK
         working-directory: app/android
