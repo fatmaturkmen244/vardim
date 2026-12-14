@@ -224,6 +224,11 @@ async def _val_err(_, e: RequestValidationError):
     return JSONResponse(err_body("VALIDATION_ERROR", "İstek geçersiz", {"fields": fields}), status_code=400)
 
 
+@app.get("/")
+def root():
+    return {"service": "Vardım API", "status": "ok", "health": "/api/health", "docs": "/docs"}
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok"}

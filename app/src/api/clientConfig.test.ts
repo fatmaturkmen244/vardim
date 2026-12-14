@@ -28,9 +28,15 @@ describe("çalışma anı backend URL ve canlı mod ayarı", () => {
     expect(normalizeBaseUrl("https://api.vardim.example/api/")).toBe("https://api.vardim.example/api");
   });
 
-  it("mock ve http modu arasında geçiş yapar ve localStorage'da saklar", async () => {
+  it("varsayılan olarak canlı Render backend ile açılır, mock/http geçişini saklar", async () => {
     const client = await import("./client");
-    expect(client.getApiConfig().mode).toBe("mock");
+    expect(client.getApiConfig()).toEqual({
+      mode: "http",
+      baseUrl: "https://vardim-api.onrender.com/api",
+    });
+
+    client.setApiConfig("mock");
+    expect(client.apiMode).toBe("mock");
 
     client.setApiConfig("http", "192.168.137.198:8000");
     expect(client.getApiConfig()).toEqual({
