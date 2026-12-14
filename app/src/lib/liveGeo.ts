@@ -50,6 +50,39 @@ export function detectCurrentLocation(timeoutMs = 8000): Promise<{ lat: number; 
   });
 }
 
+/**
+ * Yürürken GPS konumunu sürekli takip eder; gereksiz rota yeniden hesaplamasını önlemek için
+ * yalnızca en az `minMoveMeters` (vars. 25 m) hareket edildiğinde bildirir.
+ */
+export function watchCurrentLocation(
+  onMove: (loc: { lat: number; lon: number; accuracy_m: number }) => void,
+  minMoveMeters = 25,
+): () => void {
+  if (typeof navigator === "undefined" || !navigator.geolocation) {
+    return () => {};
+  }
+  let lastReported: LatLon | null = null;
+  const watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const next: LatLon = {
+        lat: Number(pos.coords.latitude.toFixed(6)),
+        lon: Number(pos.coords.longitude.toFixed(6)),
+      };
+      if (!lastReported || haversineMeters(lastReported, next) >= minMoveMeters) {
+        lastReported = next;
+        onMove({ ...next, accuracy_m: Math.round(pos.coords.accuracy || 25) });
+      }
+    },
+    () => {
+      /* geçici GPS kesintisi sessizce yoksayılır */
+    },
+    { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 },
+  );
+  return () => {
+    navigator.geolocation.clearWatch(watchId);
+  };
+}
+
 function offsetLatLon(origin: LatLon, eastM: number, northM: number): LatLon {
   const cosLat = Math.cos((origin.lat * Math.PI) / 180) || 1;
   return {

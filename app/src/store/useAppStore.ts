@@ -11,7 +11,15 @@ import * as api from "../api/client";
 import { mockAdmin, type SafePointWithScore } from "../api/mock/server";
 import { hashPin } from "../lib/hash";
 import { isoLocal } from "../lib/time";
-import { computeLiveRoute, detectCurrentLocation, fetchNearbySafePoints, isInPilotDistrict } from "../lib/liveGeo";
+import {
+  computeLiveRoute,
+  detectCurrentLocation,
+  fetchNearbySafePoints,
+  isInPilotDistrict,
+  watchCurrentLocation,
+} from "../lib/liveGeo";
+
+let stopGpsWatch: (() => void) | null = null;
 
 export type ScreenMode = "calculator" | "panel";
 export type PanelTab = "map" | "blacklist" | "settings" | "demo";
@@ -178,6 +186,13 @@ export const useAppStore = create<AppState>((set, get) => {
         gpsStatus: "gps",
         selectedTargetPoiId: null,
       });
+      // Yürürken sürekli canlı GPS takibini başlat (her ~25 m hareketle rota otomatik yenilenir)
+      stopGpsWatch?.();
+      stopGpsWatch = watchCurrentLocation((next) => {
+        if (get().gpsStatus === "manual") return;
+        set({ userLocation: { lat: next.lat, lon: next.lon }, gpsStatus: "gps" });
+        void get().refreshRoute();
+      }, 25);
     } catch {
       set((s) => ({ gpsStatus: s.gpsStatus === "manual" ? "manual" : "denied" }));
     }
@@ -224,6 +239,8 @@ export const useAppStore = create<AppState>((set, get) => {
   },
 
   setUserLocation(loc) {
+    stopGpsWatch?.();
+    stopGpsWatch = null;
     set({ userLocation: loc, gpsStatus: "manual", selectedTargetPoiId: null });
     void get().refreshRoute();
   },
