@@ -1,0 +1,102 @@
+[
+  {
+    "id": "poi_001",
+    "name": "Bahariye Demo Gece Marketi",
+    "type": "market",
+    "lat": 40.98712,
+    "lng": 29.02985,
+    "is_24_7": true,
+    "lighting_score": 9,
+    "crowd_score": 8
+  },
+  {
+    "id": "poi_002",
+    "name": "Moda Demo Nöbetçi Eczanesi",
+    "type": "eczane",
+    "lat": 40.98285,
+    "lng": 29.02572,
+    "is_24_7": false,
+    "lighting_score": 8,
+    "crowd_score": 5
+  },
+  {
+    "id": "poi_003",
+    "name": "Kadıköy Demo Polis Merkezi",
+    "type": "karakol",
+    "lat": 40.99015,
+    "lng": 29.02748,
+    "is_24_7": true,
+    "lighting_score": 10,
+    "crowd_score": 7
+  },
+  {
+    "id": "poi_004",
+    "name": "Söğütlüçeşme Demo Akaryakıt",
+    "type": "petrol",
+    "lat": 40.99215,
+    "lng": 29.03582,
+    "is_24_7": true,
+    "lighting_score": 10,
+    "crowd_score": 7
+  },
+  {
+    "id": "poi_005",
+    "name": "Kadıköy Demo Acil Servis",
+    "type": "hospital",
+    "lat": 40.99372,
+    "lng": 29.03165,
+    "is_24_7": true,
+    "lighting_score": 10,
+    "crowd_score": 9
+  },
+  {
+    "id": "poi_006",
+    "name": "Moda Demo Gece Marketi",
+    "type": "market",
+    "lat": 40.98098,
+    "lng": 29.02645,
+    "is_24_7": false,
+    "lighting_score": 8,
+    "crowd_score": 6
+  },
+  {
+    "id": "poi_007",
+    "name": "Altıyol Demo 7/24 Market",
+    "type": "market",
+    "lat": 40.98845,
+    "lng": 29.03021,
+    "is_24_7": true,
+    "lighting_score": 9,
+    "crowd_score": 9
+  },
+  {
+    "id": "poi_008",
+    "name": "Hasanpaşa Demo Akaryakıt",
+    "type": "petrol",
+    "lat": 40.99712,
+    "lng": 29.03824,
+    "is_24_7": true,
+    "lighting_score": 9,
+    "crowd_score": 6
+  },
+  {
+    "id": "poi_009",
+    "name": "Yeldeğirmeni Demo Nöbetçi Eczanesi",
+    "type": "eczane",
+    "lat": 40.99518,
+    "lng": 29.02965,
+    "is_24_7": false,
+    "lighting_score": 7,
+    "crowd_score": 5
+  },
+  {
+    "id": "poi_010",
+    "name": "Rıhtım Demo Polis Noktası",
+    "type": "karakol",
+    "lat": 40.99182,
+    "lng": 29.02375,
+    "is_24_7": true,
+    "lighting_score": 10,
+    "crowd_score": 8
+  }
+]

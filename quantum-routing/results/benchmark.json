@@ -67,7 +67,8 @@
             "eta_min": 10.1,
             "safety_score": 68.8,
             "min_edge_safety": 47.4,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -110,14 +111,22 @@
             "eta_min": 9.9,
             "safety_score": 56.5,
             "min_edge_safety": 43.1,
-            "blacklist_violations": 3
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 12.3
           },
           "solver": {
             "name": "exact",
-            "num_qubits": 16,
+            "backend": "cpu",
+            "num_qubits": 10,
             "corridor_edges": 10,
+            "reduced_edges": 7,
             "qubo_energy": 15.897,
-            "seconds": 0.031,
+            "seconds": 0.002,
             "fallback_used": null
           },
           "blacklist": {
@@ -203,7 +212,8 @@
             "eta_min": 10.1,
             "safety_score": 68.8,
             "min_edge_safety": 47.4,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -246,14 +256,22 @@
             "eta_min": 9.9,
             "safety_score": 56.5,
             "min_edge_safety": 43.1,
-            "blacklist_violations": 3
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 12.3
           },
           "solver": {
             "name": "simulated_annealing",
-            "num_qubits": 16,
+            "backend": "cpu",
+            "num_qubits": 10,
             "corridor_edges": 10,
+            "reduced_edges": 7,
             "qubo_energy": 15.897,
-            "seconds": 0.33,
+            "seconds": 0.329,
             "fallback_used": null
           },
           "blacklist": {
@@ -339,7 +357,8 @@
             "eta_min": 10.1,
             "safety_score": 68.8,
             "min_edge_safety": 47.4,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -382,18 +401,26 @@
             "eta_min": 9.9,
             "safety_score": 56.5,
             "min_edge_safety": 43.1,
-            "blacklist_violations": 3
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 12.3
           },
           "solver": {
             "name": "qaoa",
-            "num_qubits": 16,
+            "backend": "aer_simulator",
+            "num_qubits": 10,
             "corridor_edges": 10,
+            "reduced_edges": 7,
             "qubo_energy": 15.897,
-            "seconds": 5.796,
+            "seconds": 1.478,
             "fallback_used": null,
             "reps": 2,
             "shots": 4096,
-            "optimizer_evals": "54"
+            "optimizer_evals": "44"
           },
           "blacklist": {
             "banned_edges": [
@@ -435,35 +462,35 @@
           "energy": 15.897,
           "fallback": null,
           "optimal": true,
-          "seconds": 5.796
+          "seconds": 1.478
         },
         {
           "seed": 1,
           "energy": 15.897,
           "fallback": null,
           "optimal": true,
-          "seconds": 5.45
+          "seconds": 1.418
         },
         {
           "seed": 2,
           "energy": 15.897,
           "fallback": null,
           "optimal": true,
-          "seconds": 5.58
+          "seconds": 1.428
         },
         {
           "seed": 3,
           "energy": 15.897,
           "fallback": null,
           "optimal": true,
-          "seconds": 5.315
+          "seconds": 1.464
         },
         {
           "seed": 4,
           "energy": 15.897,
           "fallback": null,
           "optimal": true,
-          "seconds": 5.165
+          "seconds": 1.47
         }
       ]
     },
@@ -529,7 +556,8 @@
             "eta_min": 10.1,
             "safety_score": 56.5,
             "min_edge_safety": 38.8,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -572,14 +600,22 @@
             "eta_min": 9.9,
             "safety_score": 56.0,
             "min_edge_safety": 43.1,
-            "blacklist_violations": 3
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 0.5
           },
           "solver": {
             "name": "exact",
-            "num_qubits": 16,
+            "backend": "cpu",
+            "num_qubits": 12,
             "corridor_edges": 10,
+            "reduced_edges": 8,
             "qubo_energy": 18.927,
-            "seconds": 0.034,
+            "seconds": 0.004,
             "fallback_used": null
           },
           "blacklist": {
@@ -669,7 +705,8 @@
             "eta_min": 10.1,
             "safety_score": 56.5,
             "min_edge_safety": 38.8,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -712,14 +749,22 @@
             "eta_min": 9.9,
             "safety_score": 56.0,
             "min_edge_safety": 43.1,
-            "blacklist_violations": 3
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 0.5
           },
           "solver": {
             "name": "simulated_annealing",
-            "num_qubits": 16,
+            "backend": "cpu",
+            "num_qubits": 12,
             "corridor_edges": 10,
+            "reduced_edges": 8,
             "qubo_energy": 18.927,
-            "seconds": 0.369,
+            "seconds": 0.312,
             "fallback_used": null
           },
           "blacklist": {
@@ -809,7 +854,8 @@
             "eta_min": 10.1,
             "safety_score": 56.5,
             "min_edge_safety": 38.8,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -852,18 +898,26 @@
             "eta_min": 9.9,
             "safety_score": 56.0,
             "min_edge_safety": 43.1,
-            "blacklist_violations": 3
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 400.0
+          },
+          "comparison": {
+            "extra_distance_m": 21.0,
+            "extra_distance_pct": 2.6,
+            "safety_gain": 0.5
           },
           "solver": {
             "name": "qaoa",
-            "num_qubits": 16,
+            "backend": "aer_simulator",
+            "num_qubits": 12,
             "corridor_edges": 10,
+            "reduced_edges": 8,
             "qubo_energy": 18.927,
-            "seconds": 5.142,
+            "seconds": 2.405,
             "fallback_used": null,
             "reps": 2,
             "shots": 4096,
-            "optimizer_evals": "42"
+            "optimizer_evals": "49"
           },
           "blacklist": {
             "banned_edges": [
@@ -909,35 +963,35 @@
           "energy": 18.927,
           "fallback": null,
           "optimal": true,
-          "seconds": 5.142
+          "seconds": 2.405
         },
         {
           "seed": 1,
           "energy": 18.927,
           "fallback": null,
           "optimal": true,
-          "seconds": 5.536
+          "seconds": 2.204
         },
         {
           "seed": 2,
           "energy": 18.927,
           "fallback": null,
           "optimal": true,
-          "seconds": 4.729
+          "seconds": 2.205
         },
         {
           "seed": 3,
           "energy": 18.927,
           "fallback": null,
           "optimal": true,
-          "seconds": 4.733
+          "seconds": 2.242
         },
         {
           "seed": 4,
           "energy": 18.927,
           "fallback": null,
           "optimal": true,
-          "seconds": 4.818
+          "seconds": 2.168
         }
       ]
     },
@@ -996,7 +1050,8 @@
             "eta_min": 7.7,
             "safety_score": 61.7,
             "min_edge_safety": 52.0,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -1033,14 +1088,22 @@
             "eta_min": 7.7,
             "safety_score": 61.7,
             "min_edge_safety": 52.0,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "comparison": {
+            "extra_distance_m": 0.0,
+            "extra_distance_pct": 0.0,
+            "safety_gain": 0.0
           },
           "solver": {
             "name": "exact",
-            "num_qubits": 16,
+            "backend": "cpu",
+            "num_qubits": 12,
             "corridor_edges": 10,
+            "reduced_edges": 8,
             "qubo_energy": 13.328,
-            "seconds": 0.035,
+            "seconds": 0.001,
             "fallback_used": null
           },
           "blacklist": {
@@ -1120,7 +1183,8 @@
             "eta_min": 7.7,
             "safety_score": 61.7,
             "min_edge_safety": 52.0,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -1157,14 +1221,22 @@
             "eta_min": 7.7,
             "safety_score": 61.7,
             "min_edge_safety": 52.0,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "comparison": {
+            "extra_distance_m": 0.0,
+            "extra_distance_pct": 0.0,
+            "safety_gain": 0.0
           },
           "solver": {
             "name": "simulated_annealing",
-            "num_qubits": 16,
+            "backend": "cpu",
+            "num_qubits": 12,
             "corridor_edges": 10,
+            "reduced_edges": 8,
             "qubo_energy": 13.328,
-            "seconds": 0.297,
+            "seconds": 0.294,
             "fallback_used": null
           },
           "blacklist": {
@@ -1244,7 +1316,8 @@
             "eta_min": 7.7,
             "safety_score": 61.7,
             "min_edge_safety": 52.0,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -1281,18 +1354,26 @@
             "eta_min": 7.7,
             "safety_score": 61.7,
             "min_edge_safety": 52.0,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
+          },
+          "comparison": {
+            "extra_distance_m": 0.0,
+            "extra_distance_pct": 0.0,
+            "safety_gain": 0.0
           },
           "solver": {
             "name": "qaoa",
-            "num_qubits": 16,
+            "backend": "aer_simulator",
+            "num_qubits": 12,
             "corridor_edges": 10,
+            "reduced_edges": 8,
             "qubo_energy": 13.328,
-            "seconds": 4.367,
+            "seconds": 2.265,
             "fallback_used": null,
             "reps": 2,
             "shots": 4096,
-            "optimizer_evals": "43"
+            "optimizer_evals": "49"
           },
           "blacklist": {
             "banned_edges": [
@@ -1334,35 +1415,35 @@
           "energy": 13.328,
           "fallback": null,
           "optimal": true,
-          "seconds": 4.367
+          "seconds": 2.265
         },
         {
           "seed": 1,
           "energy": 13.328,
           "fallback": null,
           "optimal": true,
-          "seconds": 4.679
+          "seconds": 2.211
         },
         {
           "seed": 2,
           "energy": 13.328,
           "fallback": null,
           "optimal": true,
-          "seconds": 4.459
+          "seconds": 2.453
         },
         {
           "seed": 3,
           "energy": 13.328,
           "fallback": null,
           "optimal": true,
-          "seconds": 4.706
+          "seconds": 2.369
         },
         {
           "seed": 4,
           "energy": 13.328,
           "fallback": null,
           "optimal": true,
-          "seconds": 4.762
+          "seconds": 2.443
         }
       ]
     },
@@ -1428,7 +1509,8 @@
             "eta_min": 10.1,
             "safety_score": 66.7,
             "min_edge_safety": 38.8,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -1465,14 +1547,22 @@
             "eta_min": 8.4,
             "safety_score": 45.5,
             "min_edge_safety": 34.5,
-            "blacklist_violations": 3
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 482.8
+          },
+          "comparison": {
+            "extra_distance_m": 138.2,
+            "extra_distance_pct": 20.2,
+            "safety_gain": 21.2
           },
           "solver": {
             "name": "exact",
-            "num_qubits": 11,
+            "backend": "cpu",
+            "num_qubits": 9,
             "corridor_edges": 7,
+            "reduced_edges": 6,
             "qubo_energy": 16.413,
-            "seconds": 0.001,
+            "seconds": 0.0,
             "fallback_used": null
           },
           "blacklist": {
@@ -1558,7 +1648,8 @@
             "eta_min": 10.1,
             "safety_score": 66.7,
             "min_edge_safety": 38.8,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -1595,14 +1686,22 @@
             "eta_min": 8.4,
             "safety_score": 45.5,
             "min_edge_safety": 34.5,
-            "blacklist_violations": 3
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 482.8
+          },
+          "comparison": {
+            "extra_distance_m": 138.2,
+            "extra_distance_pct": 20.2,
+            "safety_gain": 21.2
           },
           "solver": {
             "name": "simulated_annealing",
-            "num_qubits": 11,
+            "backend": "cpu",
+            "num_qubits": 9,
             "corridor_edges": 7,
+            "reduced_edges": 6,
             "qubo_energy": 16.413,
-            "seconds": 0.254,
+            "seconds": 0.345,
             "fallback_used": null
           },
           "blacklist": {
@@ -1688,7 +1787,8 @@
             "eta_min": 10.1,
             "safety_score": 66.7,
             "min_edge_safety": 38.8,
-            "blacklist_violations": 0
+            "blacklist_violations": 0,
+            "blacklist_distance_m": 0
           },
           "classical_shortest_route": {
             "node_ids": [
@@ -1725,18 +1825,26 @@
             "eta_min": 8.4,
             "safety_score": 45.5,
             "min_edge_safety": 34.5,
-            "blacklist_violations": 3
+            "blacklist_violations": 3,
+            "blacklist_distance_m": 482.8
+          },
+          "comparison": {
+            "extra_distance_m": 138.2,
+            "extra_distance_pct": 20.2,
+            "safety_gain": 21.2
           },
           "solver": {
             "name": "qaoa",
-            "num_qubits": 11,
+            "backend": "aer_simulator",
+            "num_qubits": 9,
             "corridor_edges": 7,
+            "reduced_edges": 6,
             "qubo_energy": 16.413,
-            "seconds": 2.202,
+            "seconds": 1.484,
             "fallback_used": null,
             "reps": 2,
             "shots": 4096,
-            "optimizer_evals": "52"
+            "optimizer_evals": "56"
           },
           "blacklist": {
             "banned_edges": [
@@ -1778,35 +1886,35 @@
           "energy": 16.413,
           "fallback": null,
           "optimal": true,
-          "seconds": 2.202
+          "seconds": 1.484
         },
         {
           "seed": 1,
           "energy": 16.413,
           "fallback": null,
           "optimal": true,
-          "seconds": 1.783
+          "seconds": 1.361
         },
         {
           "seed": 2,
           "energy": 16.413,
           "fallback": null,
           "optimal": true,
-          "seconds": 2.171
+          "seconds": 1.641
         },
         {
           "seed": 3,
           "energy": 16.413,
           "fallback": null,
           "optimal": true,
-          "seconds": 2.225
+          "seconds": 1.705
         },
         {
           "seed": 4,
           "energy": 16.413,
           "fallback": null,
           "optimal": true,
-          "seconds": 1.693
+          "seconds": 1.384
         }
       ]
     }
