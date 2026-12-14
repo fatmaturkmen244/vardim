@@ -62,9 +62,12 @@ export function GoogleSafetyMap(props: GoogleSafetyMapProps) {
     const map = new gm.Map(el, {
       center: { lat: props.userLocation.lat, lng: props.userLocation.lon },
       zoom: 15,
-      disableDefaultUI: true,
+      disableDefaultUI: false,
+      streetViewControl: false,
+      mapTypeControl: false,
+      fullscreenControl: false,
       zoomControl: true,
-      clickableIcons: false,
+      clickableIcons: true,
       styles: props.isNight ? DARK_MAP_STYLE : [],
     });
     mapRef.current = map;

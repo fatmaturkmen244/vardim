@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Circle, CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { LatLngExpression } from "leaflet";
 import { useAppStore } from "../store/useAppStore";
 import { mockAdmin } from "../api/mock/server";
@@ -19,12 +19,16 @@ function routeToLatLons(r?: Route | null): LatLon[] {
   return [];
 }
 
-const TYPE_META: Record<SafePointType, { label: string; color: string }> = {
-  karakol: { label: "Karakol", color: "#3b82f6" },
-  petrol: { label: "7/24 Petrol", color: "#f59e0b" },
-  eczane: { label: "Nöbetçi Eczane", color: "#ec4899" },
-  market: { label: "Market", color: "#8b5cf6" },
+const TYPE_META: Record<SafePointType, { label: string; color: string; icon: string }> = {
+  karakol: { label: "Karakol", color: "#3b82f6", icon: "🛡️" },
+  petrol: { label: "7/24 Petrol", color: "#f59e0b", icon: "⛽" },
+  eczane: { label: "Nöbetçi Eczane", color: "#ec4899", icon: "💊" },
+  market: { label: "Market", color: "#8b5cf6", icon: "🛒" },
 };
+
+function shortName(name: string): string {
+  return name.length > 20 ? `${name.slice(0, 19)}…` : name;
+}
 
 const QUICK_RADII = [50, 100, 150] as const;
 
@@ -360,7 +364,7 @@ export function SafetyMap() {
             center={[userLocation.lat, userLocation.lon]}
             zoom={15}
             className="w-full h-full"
-            zoomControl={false}
+            zoomControl={true}
           >
             <TileLayer
               url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -448,6 +452,9 @@ export function SafetyMap() {
               radius={9}
               pathOptions={{ color: "#ffffff", fillColor: "#0ea5e9", fillOpacity: 1, weight: 3 }}
             >
+              <Tooltip permanent direction="bottom" offset={[0, 8]} className="map-poi-label">
+                📍 Konumun
+              </Tooltip>
               <Popup>
                 <div className="text-xs">
                   <div className="font-semibold text-sky-400">Mevcut Konumun</div>
@@ -458,7 +465,7 @@ export function SafetyMap() {
               </Popup>
             </CircleMarker>
 
-            {/* Çevrendeki Gerçek Güvenli Noktalar (Otomatik seçilen hedef yeşil çerçeveli) */}
+            {/* Çevrendeki Gerçek Güvenli Noktalar (Gerçek harita gibi ikon + kalıcı isim etiketi) */}
             {nearbySafePoints.map((sp) => {
               const meta = TYPE_META[sp.type];
               const isTarget = route?.target_safe_point.id === sp.id;
@@ -475,6 +482,14 @@ export function SafetyMap() {
                     weight: isTarget ? 3 : 2,
                   }}
                 >
+                  <Tooltip
+                    permanent
+                    direction="top"
+                    offset={[0, -8]}
+                    className={`map-poi-label${isTarget ? " is-target" : ""}`}
+                  >
+                    {meta.icon} {shortName(sp.name)}
+                  </Tooltip>
                   <Popup>
                     <div className="text-xs space-y-2 min-w-[180px]">
                       <div className="flex items-start justify-between gap-2">
