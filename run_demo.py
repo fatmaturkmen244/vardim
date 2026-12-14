@@ -43,6 +43,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--osm", action="store_true", help="pilot verisini osmnx ile yeniden indir")
     ap.add_argument("--port", type=int, default=env_port())
+    ap.add_argument("--lan", action="store_true", help="telefondan erişim için 0.0.0.0 üzerinde dinle (aynı Wi-Fi)")
     a = ap.parse_args()
     if not PY.exists():
         venv.create(VENV, with_pip=True)
@@ -57,7 +58,7 @@ def main():
     url = f"http://127.0.0.1:{a.port}/"  # Google anahtarı bu adrese kısıtlı
     threading.Thread(target=lambda: (time.sleep(3), webbrowser.open(url)), daemon=True).start()
     print(f"\nVardım hazır: {url}  (durdurmak için Ctrl+C)\n")
-    sh(PY, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", a.port, cwd=ROOT / "backend")
+    sh(PY, "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0" if a.lan else "127.0.0.1", "--port", a.port, cwd=ROOT / "backend")
 
 
 if __name__ == "__main__":

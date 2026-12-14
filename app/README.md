@@ -45,3 +45,7 @@ npm run build  # TypeScript tip kontrolü + üretim derlemesi
 - `web/standalone.html`: veri ve motor gömülü, tek dosya. `python quantum-routing/scripts/export_web_data.py` ile üretilir.
 
 Başlatma: repo kökünde `python run_demo.py`.
+
+## Mobil (iOS ve Android)
+
+Capacitor ile yerel uygulama: [MOBILE.md](MOBILE.md). Kısaca `npm run android` ya da (Mac) `npm run ios`.
