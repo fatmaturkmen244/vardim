@@ -1,7 +1,7 @@
 """Vardım backend (FastAPI): gerçek sokak ağı üzerinde canlı güvenli rota.
 
 Başlat:  uvicorn app.main:app --reload   (backend/ klasöründen)
-Harita:  http://localhost:8000/
+Harita:  http://127.0.0.1:4173/
 """
 from __future__ import annotations
 

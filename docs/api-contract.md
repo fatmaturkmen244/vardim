@@ -6,7 +6,7 @@ Bu belge `app/`, `backend/`, `sensors-offline/` ve `quantum-routing/` ekiplerini
 
 | Konu | Kural |
 |---|---|
-| Taban URL | `https://<host>/api` (yerelde `http://localhost:8000/api`) |
+| Taban URL | `https://<host>/api` (yerelde `http://127.0.0.1:4173/api`) |
 | Biçim | `Content-Type: application/json; charset=utf-8` |
 | Kimlik doğrulama | `Authorization: Bearer <jwt>`. Token cihazda güvenli depoda (Keychain / Keystore) tutulur. |
 | Koordinatlar | WGS84, `{"lat": 40.9936, "lon": 29.0298}` (ondalık derece) |
