@@ -35,7 +35,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
       - name: Web derlemesi ve Android'e kopyalama
         run: |
           npm ci
@@ -44,7 +43,10 @@ jobs:
       - name: Debug APK
         working-directory: app/android
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
+          # ubuntu-latest Android SDK ile gelir; eksik platform/build-tools sürümlerini Gradle indirir
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
           ./gradlew assembleDebug --no-daemon --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/vardim-debug.apk"
       - uses: actions/upload-artifact@v4
