@@ -108,7 +108,10 @@ python benchmark.py       # results/benchmark.md üretir
 
 ## Gizlilik ve güvenlik ilkeleri
 
-- Kara liste, PIN ve konum geçmişi sunucu loglarına yazılmaz; kara liste kullanıcı anahtarıyla şifreli saklanır.
-- Normal PIN ile duress PIN yanıtları istemciden ayırt edilemez.
-- Repoda gerçek kişi verisi yoktur; `data/sample/` sentetiktir.
-- Bu bir hackathon prototipidir; acil durumda her zaman **112**'yi arayın.
+Bu maddeler Vardım'ın **tasarım ve güvenlik hedefleridir**; tüm modüllerde üretim ortamında doğrulanmış uygulama iddiası değildir. [KVKK ve veri gizliliği durum tablosu](docs/KVKK.md) hangi kontrollerin kodda mevcut olduğunu, hangilerinin geliştirme dalında kaldığını ve açık riskleri açıklar.
+
+- **Veri minimizasyonu ve loglar:** Kara liste, açık PIN ve hassas konum geçmişi sunucu loglarına yazılmamalıdır. Erişim/hata logları ile dış sağlayıcı kayıtları için denetim gereklidir.
+- **Şifreli kara liste:** Kullanıcıya özgü anahtarla şifreli saklama hedeflenir. `main` rota demosundaki geçici bellek kaydı, şifreli kalıcı saklama değildir; backend geliştirme dalı ve [PR #9](https://github.com/fatmaturkmen244/vardim/pull/9) ayrı değerlendirilmelidir.
+- **Normal ve duress PIN:** Ekran/yanıt davranışı ayrıştırılmamalıdır. Zamanlama, ağ, bildirim ve gerçek cihaz davranışı ayrıca doğrulanmalıdır.
+- **Gerçek kişi verisi yok:** `data/sample/` sentetiktir; gerçek PIN, kişi, konum veya kara liste iddiaları GitHub'a eklenmemelidir.
+- **Acil yardım sınırı:** Bu bir hackathon prototipidir; KADES ve 112 ile doğrudan entegrasyon bulunduğu iddia edilmez. Gerçek tehlikede **112**'yi arayın.
