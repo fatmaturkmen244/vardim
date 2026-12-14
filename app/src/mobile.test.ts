@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import config from "../capacitor.config";
-import { toMobileHtml } from "../scripts/build-route-ui.mjs";
+import { mobileKey, toMobileHtml } from "../scripts/build-route-ui.mjs";
 import standalone from "../web/standalone.html?raw";
 
 describe("mobil kabuk (Capacitor)", () => {
@@ -19,5 +19,13 @@ describe("mobil kabuk (Capacitor)", () => {
     expect(html).toContain('href="vendor/leaflet/leaflet.css"');
     expect(html).toContain("viewport-fit=cover");
     expect(html).toContain("window.VARDIM_DATA");
+  });
+  it("Google anahtarı yalnızca derlemede eklenir, standalone.html'de yok", () => {
+    expect(standalone).not.toContain("VARDIM_GMAPS_KEY=");
+    expect(toMobileHtml(standalone)).not.toContain("VARDIM_GMAPS_KEY=");
+    const key = "AIzaTest_key-0123456789abcdef";
+    expect(toMobileHtml(standalone, key)).toContain(`window.VARDIM_GMAPS_KEY="${key}"`);
+    expect(mobileKey({ GOOGLE_MAPS_MOBILE_KEY: key }, "/yok/.env")).toBe(key);
+    expect(() => mobileKey({ GOOGLE_MAPS_MOBILE_KEY: '"><script>' }, "/yok/.env")).toThrow();
   });
 });

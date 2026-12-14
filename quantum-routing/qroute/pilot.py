@@ -48,6 +48,17 @@ SAFE_TAGS = {
     ("shop", "supermarket"): ("market", False),
     ("shop", "convenience"): ("market", False),
 }
+# Tehlike anında yardım istenebilecek, içinde insan olan açık işletmeler de hedef olabilir.
+# Overture (places.json, adlı) kategorisi -> (tür, 7/24). Hastane/karakol zorunlu değil.
+EXTRA_SAFE = {
+    "cafe": ("kafe", False), "coffee_shop": ("kafe", False), "bakery": ("kafe", False),
+    "tea_room": ("kafe", False),
+    "restaurant": ("restoran", False), "turkish_restaurant": ("restoran", False),
+    "casual_eatery": ("restoran", False), "fast_food_restaurant": ("restoran", False),
+    "hotel": ("otel", True), "lodging": ("otel", True),
+}
+# Açılış saati verisi yoksa varsayılan saatler [açılış, kapanış)
+OPEN_HOURS = {"kafe": (8, 24), "restoran": (10, 24)}
 NIGHT_ACTIVITY = {"restaurant", "bar", "pub", "cafe", "fast_food", "nightclub", "bus_stop",
                   "convenience", "pharmacy", "hospital", "police", "fuel", "hotel", "ferry_terminal",
                   "taxi", "casual_eatery", "coffee_shop", "dance_club", "music_venue"}
@@ -66,7 +77,30 @@ def first(v):
 def is_open(kind: str, open247: bool, hour: int, opening_hours: str | None = None) -> bool:
     if open247 or (opening_hours or "").strip() == "24/7":
         return True
-    return 8 <= hour < 22
+    a, b = OPEN_HOURS.get(kind, (8, 22))
+    return a <= hour < b
+
+
+def extra_safe_points(proj: "Projector", radius_m: float) -> list[dict]:
+    """places.json'daki adlı kafe/restoran/otelleri güvenli nokta özelliğine çevirir."""
+    from .real_data import DATA_DIR, load_places
+    if not (DATA_DIR / "places.json").exists():
+        return []
+    out = []
+    for p in load_places(DATA_DIR):
+        info = EXTRA_SAFE.get(p.get("category")) or EXTRA_SAFE.get(p.get("basic_category"))
+        if not info or not p.get("name") or (p.get("confidence") or 0) < 0.5:
+            continue
+        if info[0] == "otel" and "apart" in p["name"].lower():
+            continue  # kiralık daire: resepsiyon yok
+        x, y = proj.xy(p["lon"], p["lat"])
+        if (x * x + y * y) ** 0.5 > radius_m:
+            continue
+        out.append({"geometry": {"coordinates": [p["lon"], p["lat"]]},
+                    "properties": {"id": p.get("id"), "kind": info[0], "name": p["name"],
+                                   "open_24_7": info[1], "opening_hours": None, "extra": True}})
+    # 7/24 açık oteller düğümü önce alsın (gece de hedef olabilsinler)
+    return sorted(out, key=lambda f: not f["properties"]["open_24_7"])
 
 
 # ----------------------------------------------------------------- önbellek yazma
@@ -139,13 +173,17 @@ def load_meta(data_dir: Path = PILOT_DIR) -> dict:
     return json.loads((data_dir / "meta.json").read_text())
 
 
-def build_pilot_graph(hour: int = 23, data_dir: Path = PILOT_DIR) -> nx.Graph:
+def build_pilot_graph(hour: int = 23, data_dir: Path = PILOT_DIR, extra_safe: bool | None = None) -> nx.Graph:
     meta = load_meta(data_dir)
     feats = json.loads((data_dir / "walk_edges.geojson").read_text())["features"]
     safe = json.loads((data_dir / "safe_points.geojson").read_text())["features"]
     act = json.loads((data_dir / "activity.geojson").read_text())["features"]
     proj = Projector(meta["center"]["lat"], meta["center"]["lon"])
     night = hour >= 21 or hour < 6
+    if extra_safe if extra_safe is not None else data_dir == PILOT_DIR:
+        # Önce OSM güvenli noktaları (karakol, hastane, eczane, market) düğümlere bağlanır,
+        # boş kalan düğümlere kafe/restoran/otel eklenir.
+        safe = safe + extra_safe_points(proj, PILOT["radius_m"] + 150)
 
     act_pts = [Point(proj.xy(*f["geometry"]["coordinates"])) for f in act
                if not night or f["properties"]["cat"] in NIGHT_ACTIVITY]
@@ -204,12 +242,13 @@ def build_pilot_graph(hour: int = 23, data_dir: Path = PILOT_DIR) -> nx.Graph:
             continue
         n = node_list[j]
         nd = g.nodes[n]
-        if nd["kind"] != "kavsak" and (nd["open_24_7"] or not p["open_24_7"]):
+        if nd["kind"] != "kavsak" and (p.get("extra") or nd["open_24_7"] or not p["open_24_7"]):
             continue
+        if nd["kind"] == "kavsak":
+            safe_nodes.append(n)
         nd.update(kind=p["kind"], name=p.get("name") or p["kind"], open_24_7=bool(p["open_24_7"]),
                   open_now=is_open(p["kind"], bool(p["open_24_7"]), hour, p.get("opening_hours")),
                   place_id=p.get("id"), poi_lat=lat, poi_lon=lon)
-        safe_nodes.append(n)
     g.graph["safe_nodes"] = safe_nodes
     g.graph["lit_tag_share"] = round(lit_known / max(1, len(feats)), 3)
     return g

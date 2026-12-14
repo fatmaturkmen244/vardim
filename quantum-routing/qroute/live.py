@@ -18,7 +18,10 @@ from .solvers import SOLVERS
 
 SINK = -1
 # Hedef türü tercihi (100 m yürüme maliyeti cinsinden ek ceza): karakol en tercih edilen.
-TARGET_BIAS = {"karakol": 0.0, "hastane": 0.5, "petrol": 1.0, "eczane": 1.0, "market": 1.5}
+# Hedef türü tercih edilmez: en güvenli ve en yakın açık nokta seçilir (karakol/hastane
+# zorunlu değil, kafe/market/otel de yardım istenebilecek yerdir). Sözlük testler ve
+# ileride tür tercihi için tutuluyor.
+TARGET_BIAS = {k: 0.0 for k in ("karakol", "hastane", "petrol", "eczane", "market", "kafe", "restoran", "otel")}
 LIVE_MAX_QAOA_QUBITS = 18
 
 
@@ -82,7 +85,8 @@ def optimize_live(
     banned_e = blacklisted_edges(g, entries)
     banned_n = blacklisted_nodes(g, entries) - {origin}
 
-    open_pts = [n for n in safe_points(g)]
+    # Başlangıç düğümü hedef sayılmaz: kullanıcıyı en az bir sokak öteye, yardım alabileceği yere götürür
+    open_pts = [n for n in safe_points(g) if n != origin]
     excluded = [n for n in open_pts if n in banned_n]
     allowed = [n for n in open_pts if n not in banned_n]
 
@@ -111,7 +115,7 @@ def optimize_live(
     h.add_node(SINK, x=g.nodes[origin]["x"], y=g.nodes[origin]["y"], name="SINK", kind="sink")
     for c in cands:
         h.add_edge(c, SINK, distance=0.0, safety=1.0, lighting=1.0, crowd=1.0,
-                   _cost_override=TARGET_BIAS.get(g.nodes[c]["kind"], 1.0))
+                   _cost_override=TARGET_BIAS.get(g.nodes[c]["kind"], 0.0))
     corridor_edges = h.number_of_edges() - len(cands)
     reduced = contract_corridor(h, origin, SINK, banned_e, banned_n, safety_weight)
     rq = build_route_qubo(reduced, origin, SINK, banned_e, banned_n, safety_weight)

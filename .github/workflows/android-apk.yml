@@ -36,6 +36,10 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Web derlemesi ve Android'e kopyalama
+        env:
+          # Varsa gerçek Google Maps açılır; yoksa uygulama çevrimdışı haritayla çalışır.
+          # Anahtar repoya girmez, yalnızca APK'nın içindeki sayfaya yazılır.
+          GOOGLE_MAPS_MOBILE_KEY: ${{ secrets.GOOGLE_MAPS_MOBILE_KEY }}
         run: |
           npm ci
           npm run build:app

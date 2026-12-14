@@ -66,7 +66,7 @@ def test_offline_route_from_cached_data_only():
     """Ağ yokken: sayfanın önbelleğe aldığı pilot-data.json ile tarayıcı motoru rota üretir."""
     data = str(WEB / "pilot-data.json")
     r = run_js(f"""const D=JSON.parse(require('fs').readFileSync({json.dumps(data)},'utf8'));
-      const e=new E(D);const o=e.nearest(40.9842,29.0262);
-      const r=e.optimize(o,[{{lat:40.9860,lon:29.0290,radius_m:100}}],{{hour:23}});
-      return [r.quantum_route.risk_violations,r.quantum_route.risk_distance_m,!!r.quantum_route.target,r.classical_shortest_route.risk_distance_m>0,O.insidePilot({{lat:40.9842,lon:29.0262}},{{lat:D.pilot.lat,lon:D.pilot.lon,radius_m:D.pilot.radius_m}})]""")
+      const e=new E(D);const o=e.nearest(40.988656,29.036334);
+      const r=e.optimize(o,[{{lat:40.988692,lon:29.034301,radius_m:100}}],{{hour:23}});
+      return [r.quantum_route.risk_violations,r.quantum_route.risk_distance_m,!!r.quantum_route.target,r.classical_shortest_route.risk_distance_m>0,O.insidePilot({{lat:40.988656,lon:29.036334}},{{lat:D.pilot.lat,lon:D.pilot.lon,radius_m:D.pilot.radius_m}})]""")
     assert r == [0, 0, True, True, True]

@@ -4,7 +4,8 @@
  * QAOA yalnızca Python backend'inde (Qiskit Aer) çalışır.
  */
 (function (root) {
-  const TARGET_BIAS = { karakol: 0, hastane: 0.5, petrol: 1, eczane: 1, market: 1.5 };
+  // Hedef türü tercih edilmez: en güvenli ve en yakın açık nokta (live.py ile aynı)
+  const TARGET_BIAS = { karakol: 0, hastane: 0, petrol: 0, eczane: 0, market: 0, kafe: 0, restoran: 0, otel: 0 };
   const WALK = 1.35;
 
   function Engine(data) {
@@ -65,7 +66,7 @@
   Engine.prototype.optimize = function (origin, zones, opt) {
     const t0 = performance.now(), hour = opt.hour, W = opt.safety_weight ?? 3, nT = opt.n_targets ?? 3;
     const { be, bn } = this.bans(zones); bn.delete(origin);
-    const open = this.d.safe.filter(s => hour >= 21 || hour < 6 ? s.on : s.od);
+    const open = this.d.safe.filter(s => s.n !== origin && (hour >= 21 || hour < 6 ? s.on : s.od));
     const allowed = open.filter(s => !bn.has(s.n));
     const excluded = open.filter(s => bn.has(s.n));
     const dDist = this.dijkstra(origin, i => this.d.edges[i].d);
@@ -90,7 +91,7 @@
     const SINK = -1, cadj = new Map(), ek = (a, b) => a < b ? a + ',' + b : b + ',' + a, cedge = new Map();
     const link = (a, b, info) => { if (!cadj.has(a)) cadj.set(a, new Set()); if (!cadj.has(b)) cadj.set(b, new Set()); cadj.get(a).add(b); cadj.get(b).add(a); cedge.set(ek(a, b), info); };
     for (const i of corr) { const e = this.d.edges[i]; link(e.u, e.v, { i, d: e.d, c: this.cost(i, hour, W), s: this.safety(i, hour), ban: be.has(i) }); }
-    for (const c of cands) link(c.n, SINK, { i: -1, d: 0, c: TARGET_BIAS[c.kind] ?? 1, s: 1, ban: false });
+    for (const c of cands) link(c.n, SINK, { i: -1, d: 0, c: TARGET_BIAS[c.kind] ?? 0, s: 1, ban: false });
     const corridorEdges = cedge.size - cands.length;
     // Zincir indirgeme
     const keep = new Set([origin, SINK]); for (const [n, s] of cadj) if (s.size !== 2) keep.add(n);

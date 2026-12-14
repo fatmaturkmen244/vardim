@@ -24,18 +24,29 @@ npm run ios       # (Mac) derler, ios/ projesine kopyalar, Xcode'u açar → Sig
 
 Rota motoru (QUBO, `web/engine.js`) ve harita verisi uygulamanın içindedir; internet ya da sunucu gerekmez. İnternet yoksa uygulama kendiliğinden çevrimdışı haritaya geçer.
 
-## Google Maps anahtarları
+## Google Maps
 
-Anahtar yoksa uygulama çevrimdışı haritayla açılır. Google katmanını denemek için uygulamadaki **API Anahtarı** düğmesine anahtar girilir; yalnızca o telefonda saklanır. Web anahtarı (`http://127.0.0.1:4173/*` kısıtlı) uygulamanın içinde çalışmaz. Mobil için ayrı anahtarlar:
+Uygulama, anahtar varsa gerçek Google Maps ile açılır; internet ya da anahtar yoksa kendiliğinden çevrimdışı haritaya geçer. Anahtar repoya girmez, yalnızca derlenen sayfaya yazılır.
 
-- `GOOGLE_MAPS_ANDROID_API_KEY`: Google Cloud'da "Android uygulamaları" kısıtı ile paket adı `com.vardim.app` ve SHA-1 parmak izi. Debug parmak izi Android Studio'da `./gradlew signingReport` komutuyla alınır.
-- `GOOGLE_MAPS_IOS_API_KEY`: "iOS uygulamaları" kısıtı ile bundle ID `com.vardim.app`.
+1. Google Cloud'da yeni bir API anahtarı oluştur. API kısıtı: **Maps JavaScript API** ve **Places API (New)**. Uygulama kısıtı: **Web siteleri**, `https://localhost/*` (Android) ve `capacitor://localhost/*` (iOS).
+2. APK için: GitHub'da repo → Settings → Secrets and variables → Actions → New repository secret, ad `GOOGLE_MAPS_MOBILE_KEY`. Bir sonraki derleme anahtarlı olur.
+3. Yerel derleme için: kök `.env` dosyasına `GOOGLE_MAPS_MOBILE_KEY=...` yaz, sonra `npm run android`.
+
+Anahtar APK'nın içinden okunabilir, bu yüzden yukarıdaki iki kısıt şart. Test sırasında uygulamadaki **API Anahtarı** düğmesiyle de anahtar girilebilir; o zaman yalnızca o telefonda saklanır.
+
+## Konum
+
+Uygulama açılınca konum izni ister ve konumu sürekli izleyip telefona kaydeder. Pilot bölgedeysen başlangıç noktası konumun olur. GPS, izin ya da internet yoksa **son bilinen konumundan** (saatiyle birlikte) başlar. Başlangıcı elle taşırsan takip durur; **Konumum** düğmesi takibi yeniden açar.
+
+## Güvenli hedefler
+
+Hedef yalnızca karakol ya da hastane değil: o saatte açık olan, içinde insan bulunan ve yardım istenebilecek her yer hedef olabilir. Bunlar karakol, hastane, eczane, market, kafe, restoran ve 7/24 resepsiyonlu oteller (toplam 406 nokta). Rota motoru tür tercihi yapmaz; riskli alanlara girmeden en güvenli ve en yakın açık noktayı seçer. Açılış saati verisi yoksa varsayım: kafe 08-24, restoran 10-24, eczane/market 08-22, karakol/hastane/otel 7/24.
 
 ## Test listesi (her iki platformda)
 
 1. Uygulama "Vardım" adıyla açılıyor, harita ve rota görünüyor.
-2. Haritada kuantum (yeşil) ve klasik (kırmızı) rota görünüyor. Riskli alan ekleyince rota yeniden çiziliyor; başlangıcın üstüne alan eklenemiyor.
-3. **Konumum** düğmesi konum izni istiyor. Reddedilince uygulama çökmüyor, son bilinen konumu kullanıyor.
+2. Örnek senaryoda (Kadıköy rıhtım) kuantum (yeşil) ve klasik (kırmızı) rota görünüyor. Riskli alan ekleyince rota yeniden çiziliyor; başlangıcın üstüne alan eklenemiyor.
+3. Açılışta konum izni isteniyor. Pilot bölgedeysen rota konumundan çiziliyor. Konumu kapatıp uygulamayı yeniden açınca son bilinen konum (saatiyle) kullanılıyor.
 4. Pilot alanın dışındaysan en yakın açık güvenli noktalar mesafe ve yönle listeleniyor.
 5. Uçak modunda harita ve rota çalışmaya devam ediyor.
 6. Gece/Gündüz ve 50/100/150 m düğmeleri rotayı güncelliyor.

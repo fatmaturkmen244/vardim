@@ -12,8 +12,8 @@ from qroute.live import optimize_live
 from qroute.pilot import PILOT_DIR, build_pilot_graph, osmnx_to_records, write_cache
 from qroute.real_data import nearest_node
 
-ORIGIN = (40.9842, 29.0262)
-ZONE = {"lat": 40.9860, "lng": 29.0290, "radius_m": 100, "label": "Olay anı işareti"}
+ORIGIN = (40.988656, 29.036334)
+ZONE = {"lat": 40.988692, "lng": 29.034301, "radius_m": 100, "label": "Olay anı işareti"}
 
 
 @pytest.fixture(scope="module")
