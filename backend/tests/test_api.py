@@ -44,7 +44,16 @@ def test_saved_blacklist_is_applied_and_deletable():
 
 def test_index_page_served():
     r = c.get("/")
-    assert r.status_code == 200 and "Riskli yeri işaretle" in r.text
+    assert r.status_code == 200 and "Riskli alan ekle" in r.text and "Çevrimdışı · Yerel Veri" in r.text
+    assert c.get("/web/pilot-data.json").json()["places"]
+
+
+def test_config_exposes_only_maps_key(monkeypatch):
+    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
+    assert c.get("/api/config").json()["google_maps_api_key"] == "test-key"
+    monkeypatch.delenv("GOOGLE_MAPS_API_KEY")
+    monkeypatch.delenv("VITE_GOOGLE_MAPS_API_KEY", raising=False)
+    assert c.get("/api/config").json()["google_maps_api_key"] == ""
 
 
 def test_validation_error():
