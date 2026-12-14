@@ -3,6 +3,7 @@
   aynı Idempotency-Key ile POST /api/emergency/trigger'a gönderilir (çift bildirim olmaz).
 - RouteCache: /api/route/optimize yanıtlarını cache.valid_until'e kadar saklar."""
 import json
+import os
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -10,12 +11,58 @@ from typing import Callable, Optional
 
 
 class AlarmQueue:
+    """Encrypted on-disk queue when configured; fail closed in production.
+
+    Supply VARDIM_OFFLINE_QUEUE_KEY as a Fernet key stored in an OS secret store.
+    The development-only plaintext fallback is retained for existing demos.
+    """
+
     def __init__(self, path: Path):
         self.path = Path(path)
-        self.items: list[dict] = json.loads(self.path.read_text("utf-8")) if self.path.exists() else []
+        self._key = os.getenv("VARDIM_OFFLINE_QUEUE_KEY")
+        production = os.getenv("VARDIM_ENV", "development").lower() == "production"
+        if production and not self._key:
+            raise RuntimeError("VARDIM_OFFLINE_QUEUE_KEY required in production")
+        self._fernet = None
+        if self._key:
+            from cryptography.fernet import Fernet
+            self._fernet = Fernet(self._key.encode("ascii"))
+        self.items = self._load()
+
+    def _load(self) -> list[dict]:
+        if not self.path.exists():
+            return []
+        content = self.path.read_bytes()
+        if content.startswith(b"enc:v1:"):
+            if self._fernet is None:
+                raise ValueError("Encrypted offline queue requires its original key")
+            content = self._fernet.decrypt(content[7:])
+        elif os.getenv("VARDIM_ENV", "development").lower() == "production":
+            raise ValueError("Legacy plaintext queue cannot be loaded in production")
+        value = json.loads(content.decode("utf-8"))
+        if not isinstance(value, list):
+            raise ValueError("Malformed queue contents")
+        return value
 
     def _save(self) -> None:
-        self.path.write_text(json.dumps(self.items), "utf-8")
+        content = json.dumps(self.items, ensure_ascii=False).encode("utf-8")
+        if self._fernet is not None:
+            content = b"enc:v1:" + self._fernet.encrypt(content)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        import tempfile
+        import stat
+        # Atomic replace prevents partially written alerts following a crash.
+        fd, name = tempfile.mkstemp(prefix=".vardim_queue_", dir=str(self.path.parent))
+        try:
+            os.fchmod(fd, stat.S_IRUSR | stat.S_IWUSR)
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(name, self.path)
+        finally:
+            if os.path.exists(name):
+                os.unlink(name)
 
     def enqueue(self, payload: dict) -> str:
         key = str(uuid.uuid4())
