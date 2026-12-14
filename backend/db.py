@@ -117,6 +117,35 @@ class Store:
             for table in ("events", "contacts", "blacklists", "idempotency", "users"):
                 c.execute(f"DELETE FROM {table} WHERE uid = ?", (uid,))
 
+    def prune_closed_events(self, cutoff: datetime) -> int:
+        """Remove closed/cancelled emergency events older than a configured threshold.
+
+        Active/duress escalations are never removed by automatic retention.
+        Also removes associated notification metadata and replay cache entries.
+        """
+        cutoff_iso = cutoff.isoformat(timespec="seconds")
+        c = self.conn()
+        rows = c.execute(
+            "SELECT eid FROM events WHERE status IN ('closed_safe','cancelled') "
+            "AND expected_by < ?", (cutoff_iso,)
+        ).fetchall()
+        event_ids = {r["eid"] for r in rows}
+        if not event_ids:
+            return 0
+        with c:
+            for uid, ikey, encrypted in c.execute("SELECT uid, ikey, resp_json FROM idempotency").fetchall():
+                try:
+                    resp = json.loads(self._decrypt(uid, encrypted))
+                except (ValueError, TypeError, json.JSONDecodeError):
+                    # Do not delete undecipherable records without a migration review.
+                    continue
+                if resp.get("event_id") in event_ids:
+                    c.execute("DELETE FROM idempotency WHERE uid = ? AND ikey = ?", (uid, ikey))
+            for event_id in event_ids:
+                c.execute("DELETE FROM sent_log WHERE event_id = ?", (event_id,))
+                c.execute("DELETE FROM events WHERE eid = ?", (event_id,))
+        return len(event_ids)
+
     # --- users & contacts ---
     @staticmethod
     def _encrypt(uid: str, value: str | None) -> str | None:
