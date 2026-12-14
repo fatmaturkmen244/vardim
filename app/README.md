@@ -24,7 +24,7 @@ VITE_API_MODE=http VITE_API_BASE_URL=http://localhost:8000/api npm run dev
 
 | İşlev | Varsayılan Değer | Açıklama |
 |---|---|---|
-| Kamuflaj Açılışı | `911=` (veya `=` tuşuna 3 sn basılı tutma) | Hesap Makinesinden Güvenlik Paneline geçiş |
+| Kamuflaj Açılışı | `112=` (veya `=` tuşuna 3 sn basılı tutma) | Hesap Makinesinden Güvenlik Paneline geçiş |
 | Tek Tıkla Gizleme | Üstteki **Gizle (123)** butonu | Anında Hesap Makinesine döner |
 | Normal Varış PIN | `1234` | Alarmı `closed_safe` olarak kapatır |
 | Duress (Baskı) PIN | `9999` | Ekranda aynı *"Güvendesiniz. Alarm kapatıldı."* mesajını gösterir; arka planda sunucu `escalated_duress` yükseltmesi yapar |

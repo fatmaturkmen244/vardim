@@ -18,7 +18,7 @@ export type PanelTab = "map" | "blacklist" | "demo";
 const USER_SALT = "usr_demo_01";
 const UNLOCK_KEY = "calc_u_pin";
 
-export const DEFAULT_UNLOCK_PIN = "911";
+export const DEFAULT_UNLOCK_PIN = "112";
 export const DEFAULT_NORMAL_PIN = "1234";
 export const DEFAULT_DURESS_PIN = "9999";
 
@@ -101,7 +101,10 @@ async function readBattery(): Promise<{ level_pct: number; charging: boolean }> 
 export const useAppStore = create<AppState>((set, get) => ({
   screen: "calculator",
   activeTab: "map",
-  unlockPin: localStorage.getItem(UNLOCK_KEY) || DEFAULT_UNLOCK_PIN,
+  unlockPin: (() => {
+    const saved = localStorage.getItem(UNLOCK_KEY);
+    return !saved || saved === "911" ? DEFAULT_UNLOCK_PIN : saved;
+  })(),
 
   userLocation: mockAdmin.homeLocation(),
   demoHour: 23,

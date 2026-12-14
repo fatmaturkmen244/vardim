@@ -32,7 +32,7 @@ function formatDisplay(raw: string): string {
 /**
  * Kamuflaj Arayüzü:
  * - Tamamen çalışan sade bir iOS/Android tarzı Hesap Makinesi.
- * - Gizli PIN girilip `=` tuşuna basıldığında (vars. `911=`) anında Güvenlik Paneline geçer.
+ * - Gizli PIN girilip `=` tuşuna basıldığında (vars. `112=`) anında Güvenlik Paneline geçer.
  * - Alternatif tetikleyici: `=` tuşuna 3 saniye basılı tutulduğunda da Güvenlik Paneli açılır.
  */
 export function CalculatorStealth() {
@@ -127,7 +127,7 @@ export function CalculatorStealth() {
   };
 
   const pressEquals = () => {
-    // Gizli PIN kontrolü (ör. 911=)
+    // Gizli PIN kontrolü (ör. 112=)
     if (op === null && display === unlockPin) {
       clearAll();
       unlockPanel();
