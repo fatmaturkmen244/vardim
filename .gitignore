@@ -1,0 +1,70 @@
+# --- Genel ---
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# --- Gizli bilgiler (ASLA commit etme) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+serviceAccount*.json
+secrets/
+
+# --- Python (quantum-routing, backend) ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+dist/
+build/
+htmlcov/
+.coverage
+
+# --- Node / React Native / Expo (app, backend) ---
+node_modules/
+.expo/
+.expo-shared/
+web-build/
+npm-debug.log*
+yarn-error.log*
+.turbo/
+
+# --- Android / iOS ---
+*.apk
+*.aab
+.gradle/
+local.properties
+android/app/build/
+ios/Pods/
+ios/build/
+*.xcuserstate
+DerivedData/
+
+# --- Flutter (alternatif istemci) ---
+.dart_tool/
+.flutter-plugins*
+.packages
+
+# --- Veri: ham ve kişisel veriler repoya girmez ---
+data/raw/
+data/private/
+data/**/*.osm.pbf
+*.sqlite
+*.db

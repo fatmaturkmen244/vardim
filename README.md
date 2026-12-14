@@ -1,0 +1,87 @@
+# Vardım
+
+> Sokakta ya da ev içinde tehlike anında kadınlara **en yakın açık güvenli noktayı** (7/24 petrol, market, nöbetçi eczane, karakol) ve oraya giden **en güvenli rotayı** sunan, hibrit kuantum-klasik bir akıllı şehir uygulaması.
+
+Akıllı Şehirler Hackathonu projesi. 4 kişilik ekip.
+
+## Neden?
+
+Klasik navigasyon en kısa yolu önerir. Tehlike anında ise en kısa yol çoğu zaman karanlık bir sokaktan, boş bir parktan ya da daha kötüsü, failin çalıştığı işletmenin önünden geçer. Vardım rotayı **mesafe + aydınlatma + kalabalık** üzerinden optimize eder ve kullanıcının **Kişisel Kara Listesini** (faille ya da tanıdıkla bağlantılı işletme ve bölgeler) asla ihlal edilmeyen bir sert kısıt olarak uygular.
+
+## Özellikler
+
+| Özellik | Açıklama | Klasör |
+|---|---|---|
+| Kuantum güvenli rota | Qiskit ile QUBO modeli + QAOA (Aer simülatörü). Klasik Dijkstra en kısa yolla karşılaştırmalı çıktı. | `quantum-routing/` |
+| Kişisel Kara Liste | İşletme ya da bölge + yarıçap. İçinden geçen tüm sokaklar QUBO'da yüksek cezayla yasaklanır, ihlal = 0. | `quantum-routing/`, `backend/` |
+| Gizli Arayüz | Uygulama Hesap Makinesi olarak görünür; gizli bir dizi gerçek arayüzü açar. | `app/` |
+| Tetikleyiciler | Sesli komut ve güç tuşu (ör. 3 kez hızlı basma). | `sensors-offline/` |
+| Sahte arama | Tehlikeli bir anda gerçekçi gelen arama ekranı. | `app/` |
+| Sessiz alarm | Canlı konum + pil seviyesi + hedef güvenli nokta güvenilir kişilere gider. | `backend/`, `app/` |
+| Konum yedeği | Konum kapalıysa Ev Wi-Fi eşlemesi ya da son bilinen konum. | `sensors-offline/` |
+| Offline önbellek | Semt grafı, açık noktalar ve son güvenli rotalar cihazda. Bağlantı gelince bekleyen alarmlar gönderilir. | `sensors-offline/` |
+| Varış onayı + duress PIN | Güvenli alana varış onayı. Baskı altındaki PIN normal görünür ama alarmı sessizce yükseltir. | `app/`, `backend/` |
+
+## Mimari
+
+```
+┌──────────────────────────┐        ┌──────────────────────────────┐
+│ app/ (mobil istemci)     │  REST  │ backend/ (FastAPI)           │
+│ Hesap Makinesi kamuflajı │◄──────►│ /api/route/optimize          │
+│ Harita, kara liste, PIN  │        │ /api/emergency/*             │
+└──────────┬───────────────┘        │ /api/blacklist               │
+           │                        └──────────────┬───────────────┘
+┌──────────▼───────────────┐                       │ import
+│ sensors-offline/         │        ┌──────────────▼───────────────┐
+│ ses, güç tuşu, Wi-Fi     │        │ quantum-routing/ (qroute)    │
+│ yedeği, offline kuyruk   │        │ koridor → QUBO → QAOA/SA     │
+└──────────────────────────┘        │ + güvenlik kilidi (Dijkstra) │
+                                    └──────────────────────────────┘
+```
+
+Tüm ekipler arasındaki tek sözleşme: **[`docs/api-contract.md`](docs/api-contract.md)**. Herkes oradaki örnek JSON'larla mock üzerinden paralel çalışabilir.
+
+## Repo yapısı
+
+```
+.
+├── quantum-routing/   # Qiskit QUBO/QAOA rota motoru, testler, benchmark
+├── app/               # Mobil istemci
+├── backend/           # REST API, bildirimler, şifreli kara liste
+├── sensors-offline/   # Tetikleyiciler, konum yedeği, offline önbellek
+├── data/              # Sentetik örnek veri (ham/kişisel veri .gitignore'da)
+├── assets/            # Logo, ikonlar, sunum görselleri
+└── docs/              # API sözleşmesi ve tasarım notları
+```
+
+## Ekip ve sahiplik
+
+| Üye | Rol | Klasör |
+|---|---|---|
+| Fatma | Teknik lider, Kuantum Yol Optimizasyonu | `quantum-routing/` |
+| Üye 2 | Mobil uygulama ve Gizli Arayüz | `app/` |
+| Üye 3 | Backend ve acil durum akışı | `backend/` |
+| Üye 4 | Sensörler, tetikleyiciler, offline | `sensors-offline/` |
+
+## Hızlı başlangıç (quantum-routing)
+
+```bash
+cd quantum-routing
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+pytest -q                 # kara liste ihlali = 0 testleri (QAOA testi dahil)
+python benchmark.py       # results/benchmark.md üretir
+```
+
+## Git akışı
+
+- `main` her zaman çalışır durumda; doğrudan push yerine PR.
+- Dal adları: `feat/<alan>-<konu>`, `fix/<alan>-<konu>` (ör. `feat/quantum-routing`, `feat/app-calculator-ui`).
+- API sözleşmesindeki her değişiklik `docs/api-contract.md` sürüm tablosuna yazılır.
+
+## Gizlilik ve güvenlik ilkeleri
+
+- Kara liste, PIN ve konum geçmişi sunucu loglarına yazılmaz; kara liste kullanıcı anahtarıyla şifreli saklanır.
+- Normal PIN ile duress PIN yanıtları istemciden ayırt edilemez.
+- Repoda gerçek kişi verisi yoktur; `data/sample/` sentetiktir.
+- Bu bir hackathon prototipidir; acil durumda her zaman **112**'yi arayın.
