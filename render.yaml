@@ -11,13 +11,9 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.8
       - key: SMS_PROVIDER
-        value: textbee
-      - key: TEXTBEE_API_KEY
-        sync: false
-      - key: TEXTBEE_DEVICE_ID
-        sync: false
-      - key: VARDIM_DEMO_CONTACT_PHONE
-        sync: false
+        value: ntfy
+      - key: NTFY_TOPIC
+        value: vardim-acil-905467790636
       - key: VARDIM_DEV_AUTH
         value: "1"
       - key: VARDIM_CORS
