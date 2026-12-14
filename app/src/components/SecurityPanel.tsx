@@ -41,8 +41,11 @@ export function SecurityPanel() {
 
   return (
     <div className="min-h-dvh w-full bg-slate-950 text-slate-100 flex flex-col">
-      {/* Üst çubuk */}
-      <header className="sticky top-0 z-[700] bg-slate-950/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+      {/* Üst çubuk + Sekmeler (Android alt sistem tuşlarıyla çakışmaması için üstte) */}
+      <header
+        className="sticky top-0 z-[700] bg-slate-950/95 backdrop-blur border-b border-slate-800 px-4 pb-2.5 space-y-2.5"
+        style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
+      >
         <div className="max-w-lg mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_10px_#10b981]" />
@@ -65,6 +68,24 @@ export function SecurityPanel() {
             </button>
           )}
         </div>
+
+        {/* Üst Sekme Menüsü */}
+        <nav className="max-w-lg mx-auto grid grid-cols-4 gap-1">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setActiveTab(t.id)}
+              className={`py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                activeTab === t.id
+                  ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40"
+                  : "bg-slate-900/70 text-slate-400 hover:text-slate-200 border border-transparent"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
       </header>
 
       {/* Bildirim bandı */}
@@ -80,7 +101,10 @@ export function SecurityPanel() {
       )}
 
       {/* Ana içerik */}
-      <main className="flex-1 w-full max-w-lg mx-auto px-4 py-3 pb-24 space-y-3">
+      <main
+        className="flex-1 w-full max-w-lg mx-auto px-4 py-3 space-y-3"
+        style={{ paddingBottom: "max(2rem, env(safe-area-inset-bottom))" }}
+      >
         {/* Hızlı Acil Aksiyon Şeridi */}
         <div className="space-y-2">
           {!activeEvent ? (
@@ -150,26 +174,6 @@ export function SecurityPanel() {
         {activeTab === "settings" && <SettingsPanel />}
         {activeTab === "demo" && <DemoInspector />}
       </main>
-
-      {/* Alt gezinme çubuğu */}
-      <nav className="fixed bottom-0 inset-x-0 z-[700] bg-slate-950/95 backdrop-blur border-t border-slate-800 px-2 py-2">
-        <div className="max-w-lg mx-auto grid grid-cols-4 gap-1">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={`py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                activeTab === t.id
-                  ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </nav>
 
       {/* Varış & Duress PIN Modalı */}
       <ArrivalPinModal />
