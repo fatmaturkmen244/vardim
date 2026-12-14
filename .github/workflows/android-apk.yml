@@ -1,0 +1,60 @@
+name: android-apk
+
+# Test için debug APK derler. Uygulama mock backend ile açılır (sunucu/internet gerekmez).
+# Çıktı: Actions "artifact" olarak ve "apk-latest" ön sürümüne (Releases) eklenir.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ci/android-apk]
+    paths:
+      - "app/**"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Web derlemesi ve Android'e kopyalama
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+      - name: Debug APK
+        working-directory: app/android
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/vardim-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vardim-debug-apk
+          path: vardim-debug.apk
+      - name: apk-latest ön sürümüne yükle
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --prerelease --title "Vardım test APK (debug)" --notes "Test için debug APK. Telefonda bilinmeyen kaynaklardan yüklemeye izin ver. Uygulama 'Hesap Makinesi' adıyla açılır; 112= güvenlik panelini açar." --target "$GITHUB_SHA"
+          gh release upload apk-latest vardim-debug.apk --clobber
