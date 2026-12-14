@@ -147,12 +147,13 @@ export function GoogleSafetyMap(props: GoogleSafetyMapProps) {
       });
     }
 
-    // 2) Klasik En Kısa Yol — Kırmızı Kesikli
+    // 2) Klasik En Kısa Yol — Kırmızı Kesikli (risk/move modunda tıklamayı yutmaz)
     if (props.showClassical && props.classicalPath.length >= 2) {
       add(
         new gm.Polyline({
           map,
           path: props.classicalPath.map((p) => ({ lat: p.lat, lng: p.lon })),
+          clickable: false,
           strokeOpacity: 0,
           icons: [
             {
@@ -172,6 +173,7 @@ export function GoogleSafetyMap(props: GoogleSafetyMapProps) {
         new gm.Polyline({
           map,
           path: props.quantumPath.map((p) => ({ lat: p.lat, lng: p.lon })),
+          clickable: false,
           strokeColor: "#10b981",
           strokeOpacity: 0.95,
           strokeWeight: 6,

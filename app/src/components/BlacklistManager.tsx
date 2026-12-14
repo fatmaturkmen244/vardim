@@ -4,6 +4,7 @@ import { mockAdmin } from "../api/mock/server";
 
 export function BlacklistManager() {
   const blacklist = useAppStore((s) => s.blacklist);
+  const nearbySafePoints = useAppStore((s) => s.nearbySafePoints);
   const demoHour = useAppStore((s) => s.demoHour);
   const blockBusiness = useAppStore((s) => s.blockBusiness);
   const unblockItem = useAppStore((s) => s.unblockItem);
@@ -19,9 +20,10 @@ export function BlacklistManager() {
   }, [demoHour]);
 
   const allPlaces = useMemo(() => {
+    if (nearbySafePoints.length) return nearbySafePoints;
     const { safePoints, businesses } = mockAdmin.safePointCatalog(isoForHour);
     return [...businesses, ...safePoints];
-  }, [isoForHour]);
+  }, [nearbySafePoints, isoForHour]);
 
   const blockedPoiIds = useMemo(
     () => new Set(blacklist.filter((b) => b.kind === "business").map((b) => (b.kind === "business" ? b.poi_id : ""))),

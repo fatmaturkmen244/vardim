@@ -8,9 +8,10 @@ import type {
   TriggerSource,
 } from "../api/types";
 import * as api from "../api/client";
-import { mockAdmin } from "../api/mock/server";
+import { mockAdmin, type SafePointWithScore } from "../api/mock/server";
 import { hashPin } from "../lib/hash";
 import { isoLocal } from "../lib/time";
+import { computeLiveRoute, detectCurrentLocation, fetchNearbySafePoints, isInPilotDistrict } from "../lib/liveGeo";
 
 export type ScreenMode = "calculator" | "panel";
 export type PanelTab = "map" | "blacklist" | "settings" | "demo";
@@ -37,8 +38,10 @@ interface AppState {
   stealthEnabled: boolean;
   unlockPin: string;
 
-  // Konum ve zaman (demo için saat seçilebilir: gece 23:10 / gündüz 14:00)
+  // Konum ve zaman (açılışta otomatik GPS algılanır; izin yoksa varsayılan yedek)
   userLocation: LatLon;
+  gpsStatus: "idle" | "locating" | "gps" | "denied" | "manual";
+  nearbySafePoints: SafePointWithScore[];
   demoHour: number;
   safetyWeight: number;
   preferredTypes: SafePointType[];
@@ -71,6 +74,7 @@ interface AppState {
   setUnlockPin: (pin: string) => void;
   setDemoHour: (hour: number) => void;
   setUserLocation: (loc: LatLon) => void;
+  detectLocation: () => Promise<void>;
   setSelectedTargetPoiId: (poiId: string | null) => void;
   toggleShowClassical: () => void;
   toggleShowQuantum: () => void;
@@ -125,6 +129,8 @@ export const useAppStore = create<AppState>((set, get) => {
   })(),
 
   userLocation: mockAdmin.homeLocation(),
+  gpsStatus: "idle",
+  nearbySafePoints: mockAdmin.safePointCatalog().safePoints,
   demoHour: 23,
   safetyWeight: 3.0,
   preferredTypes: [],
@@ -159,6 +165,22 @@ export const useAppStore = create<AppState>((set, get) => {
       }
     }
     await get().fetchBlacklist();
+    // Uygulama açıldığında kullanıcı butona basmadan otomatik olarak gerçek GPS konumunu algıla
+    await get().detectLocation();
+  },
+
+  async detectLocation() {
+    set({ gpsStatus: "locating" });
+    try {
+      const pos = await detectCurrentLocation();
+      set({
+        userLocation: { lat: pos.lat, lon: pos.lon },
+        gpsStatus: "gps",
+        selectedTargetPoiId: null,
+      });
+    } catch {
+      set((s) => ({ gpsStatus: s.gpsStatus === "manual" ? "manual" : "denied" }));
+    }
     await get().refreshRoute();
   },
 
@@ -202,7 +224,7 @@ export const useAppStore = create<AppState>((set, get) => {
   },
 
   setUserLocation(loc) {
-    set({ userLocation: loc });
+    set({ userLocation: loc, gpsStatus: "manual", selectedTargetPoiId: null });
     void get().refreshRoute();
   },
 
@@ -234,20 +256,44 @@ export const useAppStore = create<AppState>((set, get) => {
   },
 
   async refreshRoute() {
-    const { userLocation, demoHour, safetyWeight, preferredTypes, selectedTargetPoiId } = get();
+    const { userLocation, demoHour, safetyWeight, preferredTypes, selectedTargetPoiId, blacklist } = get();
     set({ routeLoading: true, routeError: null });
+    const inPilot = isInPilotDistrict(userLocation);
+    const timeIso = demoIsoTime(demoHour);
+
+    // 1) Pilot bölgedeyse mevcut QUBO/QAOA backend veya mock motorunu kullan
+    if (inPilot) {
+      const pilotCatalog = mockAdmin.safePointCatalog(timeIso);
+      set({ nearbySafePoints: pilotCatalog.safePoints });
+      try {
+        const res = await api.optimizeRoute({
+          location: { ...userLocation, accuracy_m: 15, source: "gps", captured_at: isoLocal() },
+          blacklist: { use_saved: true },
+          time: timeIso,
+          preferences: {
+            mode: "walk",
+            safety_weight: safetyWeight,
+            preferred_types: preferredTypes.length ? preferredTypes : undefined,
+            target_poi_id: selectedTargetPoiId,
+            solver: "auto",
+          },
+        });
+        set({ route: res, routeLoading: false });
+        return;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "Rota hesaplanamadı";
+        set({ routeError: msg, routeLoading: false });
+        return;
+      }
+    }
+
+    // 2) Pilot bölge dışındaysa (Erzincan veya herhangi bir şehir) gerçek konum etrafında canlı güvenli noktalar + OSRM rota
     try {
-      const res = await api.optimizeRoute({
-        location: { ...userLocation, accuracy_m: 15, source: "gps", captured_at: isoLocal() },
-        blacklist: { use_saved: true },
-        time: demoIsoTime(demoHour),
-        preferences: {
-          mode: "walk",
-          safety_weight: safetyWeight,
-          preferred_types: preferredTypes.length ? preferredTypes : undefined,
-          target_poi_id: selectedTargetPoiId,
-          solver: "auto",
-        },
+      const points = await fetchNearbySafePoints(userLocation, demoHour);
+      set({ nearbySafePoints: points });
+      const res = await computeLiveRoute(userLocation, points, blacklist, {
+        targetPoiId: selectedTargetPoiId,
+        hour: demoHour,
       });
       set({ route: res, routeLoading: false });
     } catch (e) {
@@ -256,23 +302,43 @@ export const useAppStore = create<AppState>((set, get) => {
     }
   },
 
-  async blockBusiness(poiId, label, radius_m = 120) {
-    await api.addBlacklist({ kind: "business", poi_id: poiId, label, radius_m, active_hours: null });
-    await get().fetchBlacklist();
-    await get().refreshRoute();
+  async blockBusiness(poiId, label, radius_m = 100) {
+    try {
+      const sp = get().nearbySafePoints.find((p) => p.id === poiId);
+      // Pilot dışı OSM/canlı noktalar mock sunucuda node_id ile bulunmadığı için koordinat bazlı area olarak kaydet
+      if (!isInPilotDistrict(get().userLocation) && sp) {
+        await api.addBlacklist({ kind: "area", lat: sp.lat, lon: sp.lon, label, radius_m, active_hours: null });
+      } else {
+        await api.addBlacklist({ kind: "business", poi_id: poiId, label, radius_m, active_hours: null });
+      }
+      await get().fetchBlacklist();
+      await get().refreshRoute();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "İşletme engellenemedi";
+      set({ lastUiBanner: `Hata: ${msg}` });
+    }
   },
 
-  async blockArea(lat, lon, label, radius_m = 80) {
-    await api.addBlacklist({ kind: "area", lat, lon, label, radius_m, active_hours: null });
-    set({ pickZoneMode: false });
-    await get().fetchBlacklist();
-    await get().refreshRoute();
+  async blockArea(lat, lon, label, radius_m = 100) {
+    try {
+      await api.addBlacklist({ kind: "area", lat, lon, label, radius_m, active_hours: null });
+      await get().fetchBlacklist();
+      await get().refreshRoute();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Yasak bölge eklenemedi";
+      set({ lastUiBanner: `Hata: ${msg}` });
+    }
   },
 
   async unblockItem(id) {
-    await api.deleteBlacklist(id);
-    await get().fetchBlacklist();
-    await get().refreshRoute();
+    try {
+      await api.deleteBlacklist(id);
+      await get().fetchBlacklist();
+      await get().refreshRoute();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Engel kaldırılamadı";
+      set({ lastUiBanner: `Hata: ${msg}` });
+    }
   },
 
   async triggerSilentAlarm(source) {
