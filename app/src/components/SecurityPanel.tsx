@@ -3,18 +3,21 @@ import { useAppStore, type PanelTab } from "../store/useAppStore";
 import { SafetyMap } from "./SafetyMap";
 import { RouteComparisonCard } from "./RouteComparisonCard";
 import { BlacklistManager } from "./BlacklistManager";
+import { SettingsPanel } from "./SettingsPanel";
 import { DemoInspector } from "./DemoInspector";
 import { ArrivalPinModal } from "./ArrivalPinModal";
 
 const TABS: { id: PanelTab; label: string }[] = [
   { id: "map", label: "Harita" },
   { id: "blacklist", label: "Kara Liste" },
+  { id: "settings", label: "Ayarlar" },
   { id: "demo", label: "Demo" },
 ];
 
 export function SecurityPanel() {
   const activeTab = useAppStore((s) => s.activeTab);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
+  const stealthEnabled = useAppStore((s) => s.stealthEnabled);
   const hideToCalculator = useAppStore((s) => s.hideToCalculator);
   const activeEvent = useAppStore((s) => s.activeEvent);
   const triggerLoading = useAppStore((s) => s.triggerLoading);
@@ -51,14 +54,16 @@ export function SecurityPanel() {
             )}
           </div>
 
-          {/* Tek tıkla Hesap Makinesine gizle */}
-          <button
-            type="button"
-            onClick={hideToCalculator}
-            className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold shadow cursor-pointer transition"
-          >
-            Gizle (123)
-          </button>
+          {/* Hesap Makinesi kamuflajı ayarlardan etkinse tek tıkla gizle */}
+          {stealthEnabled && (
+            <button
+              type="button"
+              onClick={hideToCalculator}
+              className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold shadow cursor-pointer transition"
+            >
+              Gizle (123)
+            </button>
+          )}
         </div>
       </header>
 
@@ -142,12 +147,13 @@ export function SecurityPanel() {
         )}
 
         {activeTab === "blacklist" && <BlacklistManager />}
+        {activeTab === "settings" && <SettingsPanel />}
         {activeTab === "demo" && <DemoInspector />}
       </main>
 
       {/* Alt gezinme çubuğu */}
       <nav className="fixed bottom-0 inset-x-0 z-[700] bg-slate-950/95 backdrop-blur border-t border-slate-800 px-2 py-2">
-        <div className="max-w-lg mx-auto grid grid-cols-3 gap-1">
+        <div className="max-w-lg mx-auto grid grid-cols-4 gap-1">
           {TABS.map((t) => (
             <button
               key={t.id}
