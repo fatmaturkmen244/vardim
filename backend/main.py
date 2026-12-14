@@ -234,6 +234,16 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/api/status")
+def status():
+    """Bildirim sağlayıcı ve son teslimat durumları (gizli bilgi içermez)."""
+    return {
+        "sms_provider": os.getenv("SMS_PROVIDER", "console").lower(),
+        "ntfy_topic_set": bool(os.getenv("NTFY_TOPIC")),
+        "last_deliveries": store.list_sent_log()[-5:],
+    }
+
+
 @app.get("/api/pilot")
 def pilot_info(hour: Optional[int] = None):
     h = now_dt().hour if hour is None else hour
@@ -294,7 +304,7 @@ def _resolve_location(req: TriggerReq) -> tuple[Optional[dict], Optional[str]]:
     raise ApiError(422, "LOCATION_UNRESOLVED", "Konum veya yedek adres gerekli")
 
 
-async def _notify(ev: dict, subject: str, extra: str = "") -> None:
+async def _notify(ev: dict, subject: str, extra: str = "") -> tuple[list[dict], str]:
     u = store.get_user(ev["user"])
     sp = {"name": ev["target_name"]} if ev.get("target_name") else None
     subj = f"{subject} {extra}".strip()
@@ -303,6 +313,7 @@ async def _notify(ev: dict, subject: str, extra: str = "") -> None:
     results = await notifier.notify_contacts([c["phone"] for c in u["contacts"]], text, link=ev["live_url"])
     for r in results:
         store.add_sent_log(ev["id"], subject, r["status"])
+    return results, text
 
 
 @app.post("/api/emergency/trigger", status_code=202)
@@ -324,12 +335,17 @@ async def trigger(req: TriggerReq, idempotency_key: Optional[str] = Header(defau
           "live_url": f"{BASE_URL}/l/{eid}?t={token}", "bad_pins": 0}
     store.save_event(ev)
     note = "PIL KRITIK" if req.battery.level_pct < BATTERY_CRITICAL else ""
-    await _notify(ev, f"Sessiz alarm ({req.trigger_source})", note)
+    results, alert_text = await _notify(ev, f"Sessiz alarm ({req.trigger_source})", note)
+    delivery = results[0]["status"] if results else "no_contacts"
     u = store.get_user(uid)
-    resp = {"event_id": eid, "status": "active", "live_location_url": ev["live_url"],
-            "notified_contacts": len(u["contacts"]),
-            "location_update_interval_s": UPDATE_INTERVAL_S,
-            "arrival_check": {"expected_by": iso(ev["expected_by"]), "escalate_after_s": ESCALATE_AFTER_S}}
+    resp: dict = {"event_id": eid, "status": "active", "live_location_url": ev["live_url"],
+                  "notified_contacts": len(u["contacts"]),
+                  "location_update_interval_s": UPDATE_INTERVAL_S,
+                  "arrival_check": {"expected_by": iso(ev["expected_by"]), "escalate_after_s": ESCALATE_AFTER_S},
+                  "delivery_status": delivery}
+    # Bulut IP'si ntfy.sh tarafından engellenirse telefon kendi IP'sinden anında yedek gönderim yapabilir.
+    if os.getenv("SMS_PROVIDER", "console").lower() == "ntfy" and delivery != "sent" and os.getenv("NTFY_TOPIC"):
+        resp["client_ntfy_fallback"] = {"topic": os.getenv("NTFY_TOPIC"), "text": alert_text}
     if idempotency_key:
         store.save_idem(uid, idempotency_key, resp)
     return resp
