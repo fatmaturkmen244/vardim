@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { addContact, checkBackendHealth, getApiConfig, listContacts, setApiConfig, type ApiMode, type TrustedContacts } from "../api/client";
+import { useState } from "react";
+import { addContact, checkBackendHealth, getApiConfig, setApiConfig, type ApiMode } from "../api/client";
 import { getGoogleMapsKey, setGoogleMapsKey } from "../lib/googleMaps";
 import { DEFAULT_DURESS_PIN, DEFAULT_NORMAL_PIN, useAppStore } from "../store/useAppStore";
 import { TriggerControls } from "./TriggerControls";
@@ -23,29 +23,12 @@ export function SettingsPanel() {
   const initialApi = getApiConfig();
   const [mode, setMode] = useState<ApiMode>(initialApi.mode);
   const [baseUrl, setBaseUrl] = useState(initialApi.baseUrl);
-  const [activeBase, setActiveBase] = useState(initialApi.baseUrl);
   const [connStatus, setConnStatus] = useState<{ ok: boolean; detail: string } | null>(null);
   const [testingConn, setTestingConn] = useState(false);
 
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [contactMsg, setContactMsg] = useState<string | null>(null);
-  const [contacts, setContacts] = useState<TrustedContacts | null>(null);
-  const [savingContact, setSavingContact] = useState(false);
-
-  useEffect(() => {
-    let current = true;
-    setContacts(null);
-    setContactMsg(null);
-    if (mode === "http") {
-      void listContacts().then((items) => {
-        if (current) setContacts(items);
-      }).catch(() => {
-        if (current) setContactMsg("Güvenilir kişiler yüklenemedi.");
-      });
-    }
-    return () => { current = false; };
-  }, [mode, activeBase]);
 
   const [gmapsInput, setGmapsInput] = useState(() => getGoogleMapsKey());
   const [gmapsMsg, setGmapsMsg] = useState<string | null>(null);
@@ -66,7 +49,6 @@ export function SettingsPanel() {
     const cfg = setApiConfig(nextMode, baseUrl);
     setMode(cfg.mode);
     setBaseUrl(cfg.baseUrl);
-    setActiveBase(cfg.baseUrl);
     if (cfg.mode === "http") {
       setTestingConn(true);
       const health = await checkBackendHealth(cfg.baseUrl);
@@ -88,28 +70,18 @@ export function SettingsPanel() {
   };
 
   const handleAddContact = async () => {
-    if (savingContact) return;
     setContactMsg(null);
     if (!contactName.trim() || !contactPhone.trim()) {
       setContactMsg("Ad ve telefon (+905...) gerekli.");
       return;
     }
-    setSavingContact(true);
-    const server = getApiConfig().baseUrl;
     try {
-      await addContact(contactName.trim(), contactPhone.trim().replace(/[\s()-]/g, ""));
-      if (getApiConfig().mode !== "http" || getApiConfig().baseUrl !== server) return;
+      await addContact(contactName.trim(), contactPhone.trim());
+      setContactMsg(`Kaydedildi: ${contactName.trim()} (${contactPhone.trim()})`);
       setContactName("");
       setContactPhone("");
-      setContactMsg("Güvenilir kişi eklendi.");
-      const refreshed = await listContacts();
-      if (getApiConfig().mode === "http" && getApiConfig().baseUrl === server) setContacts(refreshed);
     } catch (e) {
-      if (getApiConfig().mode === "http" && getApiConfig().baseUrl === server) {
-        setContactMsg(e instanceof Error ? e.message : "Güvenilir kişiler güncellenemedi.");
-      }
-    } finally {
-      setSavingContact(false);
+      setContactMsg(e instanceof Error ? e.message : "Kişi eklenemedi");
     }
   };
 
@@ -119,7 +91,7 @@ export function SettingsPanel() {
       <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-white">Sunucu Bağlantısı</h2>
+            <h2 className="text-sm font-bold text-white">Sunucu Bağlantısı (Canlı SMS)</h2>
             <p className="text-[11px] text-slate-400">
               APK&apos;yı yeniden derlemeden bilgisayardaki backend&apos;e bağlanın.
             </p>
@@ -206,21 +178,10 @@ export function SettingsPanel() {
 
         {mode === "http" && (
           <div className="pt-2 border-t border-slate-800 space-y-2">
-            <h2 className="text-sm font-bold text-white">Güvenilir Kişiler</h2>
-            {contacts?.items.length ? (
-              <ul className="space-y-1 text-xs text-slate-200">
-                {contacts.items.map(({ name, phone }, index) => (
-                  <li key={`${phone}-${index}`} className="flex justify-between gap-2 rounded-lg bg-slate-950 px-3 py-2">
-                    <span>{name}</span><span className="font-mono text-slate-400">{phone}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            <div className="text-xs font-semibold text-slate-300">Güvenilir Kişi Ekle (SMS Alıcısı)</div>
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
-                aria-label="Güvenilir kişinin adı"
-                maxLength={100}
                 value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
                 placeholder="Ad (ör. Anne)"
@@ -228,7 +189,6 @@ export function SettingsPanel() {
               />
               <input
                 type="tel"
-                aria-label="Güvenilir kişinin telefon numarası"
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
                 placeholder="+905551112233"
@@ -238,24 +198,11 @@ export function SettingsPanel() {
             <button
               type="button"
               onClick={() => void handleAddContact()}
-              disabled={savingContact}
               className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white cursor-pointer"
             >
-              {savingContact ? "Kaydediliyor…" : "Güvenilir Kişi Ekle"}
+              SMS Kişisi Kaydet
             </button>
-            {contacts?.subscription_url && (
-              <div className="space-y-1 rounded-lg bg-slate-950 p-3 text-xs">
-                <p className="text-slate-300">Bildirimleri alabilmeleri için bu abonelik bağlantısını güvenilir kişilerinizle özel olarak paylaşın.</p>
-                <input aria-label="ntfy abonelik bağlantısı" className="w-full bg-transparent font-mono text-sky-300"
-                  value={contacts.subscription_url} readOnly onFocus={(e) => e.currentTarget.select()} />
-                <button type="button" className="text-sky-300 underline"
-                  onClick={() => void navigator.clipboard.writeText(contacts.subscription_url!).then(
-                    () => setContactMsg("Abonelik bağlantısı kopyalandı."),
-                    () => setContactMsg("Kopyalama başarısız. Bağlantıyı seçip kopyalayın."),
-                  )}>Bağlantıyı kopyala</button>
-              </div>
-            )}
-            {contactMsg && <div role="status" className="text-[11px] text-sky-300">{contactMsg}</div>}
+            {contactMsg && <div className="text-[11px] text-sky-300">{contactMsg}</div>}
           </div>
         )}
       </div>

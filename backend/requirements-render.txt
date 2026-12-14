@@ -1,5 +1,5 @@
 # Render ücretsiz katman (512 MB RAM) için hafif bağımlılık listesi.
-# Qiskit olmadan hızlı derlenir; sokak grafı işlenemezse istemci yaya rotalama hizmetine geçebilir.
+# Qiskit olmadan hızlı derlenir; rota servisi otomatik olarak kara listeli güvenli yedeği kullanır.
 fastapi>=0.110
 uvicorn[standard]>=0.29
 httpx>=0.27

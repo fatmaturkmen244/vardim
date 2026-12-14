@@ -32,7 +32,7 @@ def _load_dotenv() -> None:
     import os
     for env in (ROOT / ".env", ROOT / "backend" / ".env"):
         if env.exists():
-            for line in env.read_text(encoding="utf-8").splitlines():
+            for line in env.read_text().splitlines():
                 line = line.strip()
                 if line and not line.startswith("#") and "=" in line:
                     k, v = line.split("=", 1)

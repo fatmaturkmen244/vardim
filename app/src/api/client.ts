@@ -89,40 +89,23 @@ export async function checkBackendHealth(baseUrl?: string): Promise<{ ok: boolea
   }
 }
 
-const registrations = new Map<string, Promise<string>>();
-async function token(config: typeof currentConfig, selectedTransport: Transport): Promise<string> {
-  if (config.mode === "mock") return "demo-jwt";
-  if (import.meta.env?.VITE_DEMO_JWT) return import.meta.env.VITE_DEMO_JWT;
-  const key = `vardim_device_token:${config.baseUrl}`;
-  const saved = localStorage.getItem(key);
-  if (saved) return saved;
-  const pending = registrations.get(key);
-  if (pending) return pending;
-  const registration = (async () => {
-    const res = await selectedTransport.request({ method: "POST", path: "/auth/device", headers: {} });
-    if (res.status !== 201) throw ApiError.fromBody(res.status, res.body);
-    const value = (res.body as { token?: unknown } | null)?.token;
-    if (typeof value !== "string" || !value) throw new Error("Cihaz oturumu oluşturulamadı.");
-    localStorage.setItem(key, value);
-    return value;
-  })();
-  registrations.set(key, registration);
-  try {
-    return await registration;
-  } finally {
-    registrations.delete(key);
+const TOKEN_KEY = "calc_tk";
+function token(): string {
+  // Gerçek uygulamada JWT, giriş akışından gelir ve Keychain/Keystore'da tutulur.
+  let t = localStorage.getItem(TOKEN_KEY);
+  if (!t) {
+    t = import.meta.env?.VITE_DEMO_JWT ?? "demo-jwt";
+    localStorage.setItem(TOKEN_KEY, t!);
   }
+  return t!;
 }
 
 async function call<T>(method: HttpMethod, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
-  const selectedTransport = transport;
-  const config = currentConfig;
-  const accessToken = await token(config, selectedTransport);
-  const res = await selectedTransport.request({
+  const res = await transport.request({
     method,
     path,
     body,
-    headers: { Authorization: `Bearer ${accessToken}`, ...extra },
+    headers: { Authorization: `Bearer ${token()}`, ...extra },
   });
   if (res.status >= 200 && res.status < 300) return res.body as T;
   throw ApiError.fromBody(res.status, res.body);
@@ -130,32 +113,30 @@ async function call<T>(method: HttpMethod, path: string, body?: unknown, extra: 
 
 // ------------------------------------------------------------------ 1. rota
 
-let lastRoute: { key: string; route: RouteOptimizeResponse } | null = null;
-let routeCacheRevision = 0;
-
-function invalidateRouteCache() {
-  routeCacheRevision++;
-  lastRoute = null;
-}
+const ROUTE_CACHE_KEY = "calc_rc";
 
 export async function optimizeRoute(req: RouteOptimizeRequest): Promise<RouteOptimizeResponse> {
-  const { lat, lon } = req.location;
-  const revision = routeCacheRevision;
-  const key = JSON.stringify([currentConfig, lat, lon, req.blacklist, req.risk_zones, req.time, req.preferences]);
   try {
     const res = await call<RouteOptimizeResponse>("POST", "/route/optimize", req);
-    if (revision === routeCacheRevision) lastRoute = { key, route: res };
+    localStorage.setItem(ROUTE_CACHE_KEY, JSON.stringify(res));
     return res;
   } catch (e) {
     // Sözleşme: 503 SOLVER_UNAVAILABLE → istemci offline önbellekteki rotaya düşer. Ağ yoksa da aynı.
     const solverDown = e instanceof ApiError && e.code === "SOLVER_UNAVAILABLE";
     if (solverDown || e instanceof NetworkError) {
-      const cached = lastRoute?.key === key ? lastRoute.route : null;
-      if (cached && Date.parse(cached.cache.valid_until) > Date.now()) {
-        return { ...cached, solver: { ...cached.solver, fallback_used: "offline_cache" } };
-      }
+      const cached = readCachedRoute();
+      if (cached) return { ...cached, solver: { ...cached.solver, fallback_used: "offline_cache" } };
     }
     throw e;
+  }
+}
+
+export function readCachedRoute(): RouteOptimizeResponse | null {
+  try {
+    const raw = localStorage.getItem(ROUTE_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as RouteOptimizeResponse) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -210,39 +191,22 @@ export async function listBlacklist(): Promise<BlacklistItem[]> {
   return (await call<BlacklistListResponse>("GET", "/blacklist")).items;
 }
 
-export async function addBlacklist(req: BlacklistCreateRequest): Promise<BlacklistItem> {
-  const item = await call<BlacklistItem>("POST", "/blacklist", req);
-  invalidateRouteCache();
-  return item;
+export function addBlacklist(req: BlacklistCreateRequest): Promise<BlacklistItem> {
+  return call<BlacklistItem>("POST", "/blacklist", req);
 }
 
-export async function deleteBlacklist(id: string): Promise<null> {
-  const result = await call<null>("DELETE", `/blacklist/${id}`);
-  invalidateRouteCache();
-  return result;
+export function deleteBlacklist(id: string): Promise<null> {
+  return call<null>("DELETE", `/blacklist/${id}`);
 }
 
 /** Gerçek backend (feat/backend-offline) ile normal/duress PIN hash senkronizasyonu. */
 export function syncPins(pinHash: string, duressPinHash: string): Promise<null> {
-  return call<null>("PUT", "/users/me/pins?initialize_only=true", { pin_hash: pinHash, duress_pin_hash: duressPinHash });
+  return call<null>("PUT", "/users/me/pins", { pin_hash: pinHash, duress_pin_hash: duressPinHash });
 }
 
-export interface TrustedContact {
-  name: string;
-  phone: string;
-}
-
-export interface TrustedContacts {
-  items: TrustedContact[];
-  subscription_url: string | null;
-}
-
-export function listContacts(): Promise<TrustedContacts> {
-  return call<TrustedContacts>("GET", "/contacts");
-}
-
-export function addContact(name: string, phone: string): Promise<TrustedContact> {
-  return call<TrustedContact>("POST", "/contacts", { name, phone });
+/** Gerçek backend'e güvenilir SMS kişisi ekler (E.164, ör. +905551112233). */
+export function addContact(name: string, phone: string): Promise<{ name: string; phone: string }> {
+  return call<{ name: string; phone: string }>("POST", "/contacts", { name, phone });
 }
 
 export { ApiError, NetworkError };
