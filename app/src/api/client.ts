@@ -1,8 +1,8 @@
 /**
  * UI'ın konuştuğu TEK API yüzeyi. Uç nokta imzaları docs/api-contract.md v0.1 ile birebirdir.
  *
- *   VITE_API_MODE=mock (varsayılan)  → tarayıcı içi mock backend
- *   VITE_API_MODE=http               → VITE_API_BASE_URL (vars. http://localhost:8000/api)
+ *   VITE_API_MODE=http (varsayılan)  → VITE_API_BASE_URL (vars. https://vardim-api.onrender.com/api)
+ *   VITE_API_MODE=mock               → tarayıcı içi çevrimdışı mock backend
  */
 import type {
   BlacklistCreateRequest,
@@ -25,8 +25,8 @@ export const API_BASE_KEY = "vardim_api_base_url";
 
 export type ApiMode = "mock" | "http";
 
-const ENV_MODE = (import.meta.env?.VITE_API_MODE ?? "mock") as ApiMode;
-const ENV_BASE = import.meta.env?.VITE_API_BASE_URL ?? "http://localhost:8000/api";
+const ENV_MODE = (import.meta.env?.VITE_API_MODE ?? "http") as ApiMode;
+const ENV_BASE = import.meta.env?.VITE_API_BASE_URL ?? "https://vardim-api.onrender.com/api";
 
 export function normalizeBaseUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, "");
