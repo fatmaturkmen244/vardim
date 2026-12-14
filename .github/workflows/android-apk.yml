@@ -1,0 +1,68 @@
+name: android-apk
+
+# Test için debug APK derler. Uygulama rota haritasıyla açılır; veri ve Leaflet pakette (sunucu/internet gerekmez).
+# Çıktı: Actions "artifact" olarak ve "apk-latest" ön sürümüne (Releases) eklenir.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ci/android-apk]
+    paths:
+      - "app/**"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Web derlemesi ve Android'e kopyalama
+        env:
+          # Varsa gerçek Google Maps açılır; yoksa uygulama çevrimdışı haritayla çalışır.
+          # Anahtar repoya girmez, yalnızca APK'nın içindeki sayfaya yazılır.
+          GOOGLE_MAPS_MOBILE_KEY: ${{ secrets.GOOGLE_MAPS_MOBILE_KEY }}
+        run: |
+          npm ci
+          npm run build:app
+          npx cap sync android
+      - name: Debug APK
+        working-directory: app/android
+        run: |
+          # ubuntu-latest Android SDK ile gelir; eksik platform/build-tools sürümlerini Gradle indirir
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/vardim-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vardim-debug-apk
+          path: vardim-debug.apk
+      - name: apk-latest ön sürümüne yükle
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Test için debug APK. Telefonda bilinmeyen kaynaklardan yüklemeye izin ver. Uygulama 'Vardım' adıyla açılır ve rota haritasını gösterir; internetsiz çalışır."
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --prerelease --title "Vardım test APK (debug)" --notes "$NOTES" --target "$GITHUB_SHA"
+          gh release edit apk-latest --notes "$NOTES"
+          gh release upload apk-latest vardim-debug.apk --clobber

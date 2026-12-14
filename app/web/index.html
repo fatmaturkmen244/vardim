@@ -175,10 +175,14 @@ details p{font-size:13px;color:var(--muted);margin:8px 0 0}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // kategori: [ad, renk, simge harfi]
-const CAT={karakol:['Karakol','#2f5bd3','K'],hastane:['Hastane','#d33b6a','H'],eczane:['Eczane','#13917f','E'],akaryakit:['Akaryakıt','#8a5a2b','A'],market:['Market','#d97a0f','M'],park:['Park','#3f9a4a','P'],kafe:['Kafe','#9c6b4e',''],yeme:['Yeme-içme','#c2512f',''],dukkan:['Dükkân','#7a5cc4',''],ofis:['Ofis','#5e6c7d',''],saglik:['Sağlık','#c25d84',''],diger:['Mekan','#8d8794','']};
+const CAT={karakol:['Karakol','#2f5bd3','K'],hastane:['Hastane','#d33b6a','H'],eczane:['Eczane','#13917f','E'],akaryakit:['Akaryakıt','#8a5a2b','A'],market:['Market','#d97a0f','M'],park:['Park','#3f9a4a','P'],kafe:['Kafe','#9c6b4e','C'],restoran:['Restoran','#c2512f','R'],otel:['Otel','#5b4bb7','O'],yeme:['Yeme-içme','#c2512f',''],dukkan:['Dükkân','#7a5cc4',''],ofis:['Ofis','#5e6c7d',''],saglik:['Sağlık','#c25d84',''],diger:['Mekan','#8d8794','']};
 const SAFE_CATS=new Set(['karakol','hastane','eczane','akaryakit','market','park']);
+// Tehlike anında yardım istenebilecek açık yerler (hedef yalnızca karakol/hastane değil)
+// Çok sayıdaki kafe/restoran/otel hedefi küçük simgeyle ve z16'dan itibaren gösterilir
+const SMALL_CATS=new Set(['kafe','restoran','otel']);
+const HELP_CATS=new Set(['karakol','hastane','eczane','akaryakit','market','kafe','yeme','restoran','otel']);
 const catOf=k=>k==='petrol'?'akaryakit':(CAT[k]?k:'diger');
-const st={forceOffline:false,googleFailed:false,mode:'risk',radius:100,hour:23,zones:[{lat:40.9860,lon:29.0290,radius_m:100,label:'Örnek riskli alan'}],origin:{lat:40.9842,lon:29.0262},seq:0,last:null,fitted:false,api:false,key:'',mapId:''};
+const st={forceOffline:false,googleFailed:false,mode:'risk',radius:100,hour:23,zones:[{lat:40.988692,lon:29.034301,radius_m:100,label:'Örnek riskli alan'}],origin:{lat:40.988656,lon:29.036334},follow:true,lastFix:null,seq:0,last:null,fitted:false,api:false,key:'',mapId:''};
 let D=null,engine=null,M=null;
 const night=()=>st.hour>=21||st.hour<6;
 
@@ -186,7 +190,7 @@ const night=()=>st.hour>=21||st.hour<6;
 function addZone(lat,lon,label){if(VardimOffline.zoneCoversOrigin({lat,lon},st.origin,st.radius)){note(`Riskli alan başlangıç noktasını kapsardı (${st.radius} m), eklenmedi. Biraz uzağa dokun.`);return}st.zones.push({lat,lon,radius_m:st.radius,label:label||'Riskli alan · '+st.radius+' m'});renderZones();run()}
 function removeZone(z){st.zones=st.zones.filter(x=>x!==z);renderZones();run()}
 function snapOrigin(lat,lon){const [la,lo]=D.nodes[engine.nearest(lat,lon)];st.origin={lat:la,lon:lo};M.setOrigin(la,lo)}
-function moveOrigin(lat,lon){snapOrigin(lat,lon);run()}
+function moveOrigin(lat,lon,auto){if(!auto)st.follow=false;snapOrigin(lat,lon);run()}
 function pick(p){if(st.mode==='risk')addZone(p.lat,p.lon,p.name?`${p.name} · ${st.radius} m`:null);else moveOrigin(p.lat,p.lon)}
 function mapClick(lat,lon){if(st.mode==='risk')addZone(lat,lon);else moveOrigin(lat,lon)}
 function renderZones(){
@@ -197,7 +201,7 @@ function renderZones(){
 $('zones').addEventListener('click',e=>{const b=e.target.closest('button');if(b)removeZone(st.zones[+b.dataset.i])});
 const safeList=()=>D.safe.map(s=>({lat:s.lat,lon:s.lon,name:s.name,cat:catOf(s.kind),open:night()?s.on:s.od,target:true}));
 const allPlaces=()=>{const loc=localPlaces(),seen=new Set(loc.map(p=>p.name+p.lat.toFixed(4)));return [...loc,...VardimOffline.loadPlaces(localStorage).filter(p=>CAT[p.cat]&&!seen.has(p.name+p.lat.toFixed(4)))]};
-const allSafe=()=>[...safeList(),...allPlaces().filter(p=>SAFE_CATS.has(p.cat))];
+const allSafe=()=>[...safeList(),...allPlaces().filter(p=>HELP_CATS.has(p.cat))];
 const localPlaces=()=>(D.places||[]).filter(p=>!/^İsimsiz/i.test(p[3])).map(([lat,lon,ci,name,nt])=>({lat,lon,cat:catOf(D.cats[ci]),name,open:night()?!!nt:true}));
 const bannedSet=()=>new Set((st.last?.excluded_safe_points||[]).map(s=>s.name));
 const tipText=p=>`${p.name} · ${CAT[p.cat][0]}${p.target?' · '+(p.open?'açık':'kapalı'):''}`;
@@ -208,7 +212,7 @@ function LeafletMap(){
  L.control.zoom({position:'bottomright'}).addTo(map);L.control.scale({position:'bottomright',imperial:false,maxWidth:110}).addTo(map);
  map.attributionControl.setPrefix(false).addAttribution('© OpenStreetMap katkıcıları · Overture Maps');
  const R=L.canvas({padding:.4});
- const g={base:L.layerGroup().addTo(map),bld:L.layerGroup(),minor:L.layerGroup(),major:L.layerGroup().addTo(map),safeP:L.layerGroup(),pois:L.layerGroup(),targets:L.layerGroup(),names:L.layerGroup(),plabels:L.layerGroup(),zones:L.layerGroup().addTo(map),routes:L.layerGroup().addTo(map)};
+ const g={base:L.layerGroup().addTo(map),bld:L.layerGroup(),minor:L.layerGroup(),major:L.layerGroup().addTo(map),safeP:L.layerGroup(),pois:L.layerGroup(),targets:L.layerGroup(),help:L.layerGroup(),names:L.layerGroup(),plabels:L.layerGroup(),zones:L.layerGroup().addTo(map),routes:L.layerGroup().addTo(map)};
  let pinM=null,places=[];
  // Google Maps'e benzeyen yerel altlık: gündüz açık, gece yumuşak koyu
  const PAL={day:{land:'#f5f4f1',sea:'#aadaff',park:'#c6e8bf',plaza:'#ecebe7',bld:'#e6e2dc',bldE:'#d6d0c8',minor:'#ffffff',minorE:'#e1ded8',major:'#ffffff',majorE:'#d3cdc3',prim:'#fde293',primE:'#f0c062',ped:'#f9f8f5'},
@@ -236,9 +240,9 @@ function LeafletMap(){
    const m=L.circleMarker([p.lat,p.lon],{renderer:R,radius:SAFE_CATS.has(p.cat)?4.5:3.6,color:night()?'#16151a':'#fff',weight:1,fillColor:CAT[p.cat][1],fillOpacity:.85});bindPick(m,p);m.addTo(g.pois);
   }
  }
- function setSafe(list,banned){g.targets.clearLayers();for(const s of list){const m=L.marker([s.lat,s.lon],{icon:icon(s,banned.has(s.name)),keyboard:false,riseOnHover:true,zIndexOffset:200});bindPick(m,{...s,name:s.name+(banned.has(s.name)?' (riskli alanda)':'')});m.off('click');m.on('click',ev=>{L.DomEvent.stop(ev);pick(s)});m.addTo(g.targets)}}
+ function setSafe(list,banned){g.targets.clearLayers();g.help.clearLayers();for(const s of list){const hp=SMALL_CATS.has(s.cat);const m=L.marker([s.lat,s.lon],{icon:icon(s,banned.has(s.name),hp),keyboard:false,riseOnHover:true,zIndexOffset:200});bindPick(m,{...s,name:s.name+(banned.has(s.name)?' (riskli alanda)':'')});m.off('click');m.on('click',ev=>{L.DomEvent.stop(ev);pick(s)});m.addTo(hp?g.help:g.targets)}}
  function tier(){
-  const z=map.getZoom(),want={minor:z>=15,safeP:z>=15,targets:z>=15,bld:z>=16,names:z>=16,plabels:z>=16,pois:z>=17};
+  const z=map.getZoom(),want={minor:z>=15,safeP:z>=15,targets:z>=15,help:z>=16,bld:z>=16,names:z>=16,plabels:z>=16,pois:z>=17};
   for(const k in want){if(want[k]&&!map.hasLayer(g[k]))g[k].addTo(map);if(!want[k]&&map.hasLayer(g[k]))map.removeLayer(g[k])}
   labels();
  }
@@ -311,7 +315,7 @@ function loadGoogle(key){
  });
 }
 // Places türü → Vardım kategorisi. İlk grup güvenli noktalar (z15+), sonra işletmeler (z17+).
-const GTYPES=[[['police','karakol'],['hospital','hastane'],['pharmacy','eczane'],['gas_station','akaryakit'],['supermarket','market'],['convenience_store','market'],['park','park']],[['cafe','kafe'],['restaurant','yeme'],['bar','yeme'],['bakery','yeme']],[['clothing_store','dukkan'],['store','dukkan'],['book_store','dukkan'],['corporate_office','ofis']]];
+const GTYPES=[[['police','karakol'],['hospital','hastane'],['pharmacy','eczane'],['gas_station','akaryakit'],['supermarket','market'],['convenience_store','market'],['lodging','otel'],['park','park']],[['cafe','kafe'],['restaurant','yeme'],['bar','yeme'],['bakery','yeme']],[['clothing_store','dukkan'],['store','dukkan'],['book_store','dukkan'],['corporate_office','ofis']]];
 const GCAT=Object.fromEntries(GTYPES.flat());
 const simHour=()=>{const d=new Date();return {day:d.getDay(),hour:st.hour}};
 function GoogleMap(){
@@ -337,7 +341,7 @@ function GoogleMap(){
   info.setContent(d);info.setPosition({lat:p.lat,lng:p.lon});info.open({map});
  }
  map.addListener('idle',()=>{tier();clearTimeout(timer);timer=setTimeout(fetchPlaces,450)});
- function tier(){const z=map.getZoom();safeO.forEach(o=>o.setVisible(z>=15));poiO.forEach(o=>o.setVisible(z>=(SAFE_CATS.has(o.cat)?15:17)))}
+ function tier(){const z=map.getZoom();safeO.forEach(o=>o.setVisible(z>=(o.help?16:15)));poiO.forEach(o=>o.setVisible(z>=(SAFE_CATS.has(o.cat)?15:17)))}
  async function hoursOpen(pl,cat){
   const per=pl.regularOpeningHours?.periods;if(!per)return null;
   const {day,hour}=simHour();
@@ -380,7 +384,7 @@ function GoogleMap(){
   restyle(){map.setOptions({styles:night()?DARK:null});cache.clear();fetchPlaces()},
   setOrigin(la,lo){if(!pinM){pinM=new gm.Marker({map,position:{lat:la,lng:lo},draggable:true,zIndex:1000,title:'Başlangıç (sürüklenebilir)',icon:sym('#18161c',9)});pinM.addListener('dragend',e=>moveOrigin(e.latLng.lat(),e.latLng.lng()))}else pinM.setPosition({lat:la,lng:lo})},
   setZones(zs,onRm){clear(zoneO);zs.forEach(z=>{const c=new gm.Circle({map,center:{lat:z.lat,lng:z.lon},radius:z.radius_m,strokeColor:'#e2482d',strokeWeight:2,fillColor:'#e2482d',fillOpacity:.17,zIndex:5});c.addListener('click',()=>onRm(z));zoneO.push(c)})},
-  setSafe(list,banned){clear(safeO);list.forEach(s=>{const [label,col,ch]=CAT[s.cat],ban=banned.has(s.name);const m=new gm.Marker({map,position:{lat:s.lat,lng:s.lon},icon:sym(ban?'#e2482d':col,10),label:{text:ch,color:'#fff',fontSize:'11px',fontWeight:'800'},title:tipText(s)+(ban?' · riskli alanda':''),opacity:s.open?1:.5,zIndex:20});m.addListener('click',()=>pick(s));safeO.push(m)});tier()},
+  setSafe(list,banned){clear(safeO);list.forEach(s=>{const [label,col,ch]=CAT[s.cat],ban=banned.has(s.name);const hp=SMALL_CATS.has(s.cat);const m=new gm.Marker({map,position:{lat:s.lat,lng:s.lon},icon:sym(ban?'#e2482d':col,hp?8:10),label:{text:ch,color:'#fff',fontSize:hp?'9px':'11px',fontWeight:'800'},title:tipText(s)+(ban?' · riskli alanda':''),opacity:s.open?1:.5,zIndex:20});m.addListener('click',()=>pick(s));m.help=hp;safeO.push(m)});tier()},
   setPOIs(){},
   setRoutes(q,c){clear(routeO);const path=g=>g.coordinates.map(([lo,la])=>({lat:la,lng:lo}));
    if(c.geometry.coordinates.length)routeO.push(new gm.Polyline({map,path:path(c.geometry),strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:1,strokeColor:'#e2482d',scale:3},offset:'0',repeat:'14px'}],zIndex:30,clickable:false}));
@@ -433,7 +437,7 @@ function setNet(){const on=M&&M.kind==='google';$('net').className='net'+(on?' o
 function mount(maker){if(M)M.destroy();M=maker();M.restyle();setNet();st.fitted=false;drawAll();run()}
 function goOffline(){if(!M||M.kind!=='leaflet')mount(LeafletMap)}
 async function applyMode(why){
- const key=st.key||localStorage.getItem('vardim.gmapsKey')||'';
+ const key=st.key||localStorage.getItem('vardim.gmapsKey')||window.VARDIM_GMAPS_KEY||'';
  const want=VardimOffline.chooseMode({online:navigator.onLine,key,forceOffline:st.forceOffline,googleFailed:st.googleFailed});
  if(want==='offline'){goOffline();if(why)note(why+' · çevrimdışı moda geçildi.');return}
  if(M&&M.kind==='google')return;
@@ -454,20 +458,36 @@ $('keyb').onclick=()=>{$('keyin').value=localStorage.getItem('vardim.gmapsKey')|
 $('keysave').onclick=e=>{e.preventDefault();const v=$('keyin').value.trim();v?localStorage.setItem('vardim.gmapsKey',v):localStorage.removeItem('vardim.gmapsKey');$('keydlg').close();st.googleFailed=false;
  if(window.google?.maps&&v)location.reload();else applyMode(v?null:'Anahtar silindi')};
 $('keyclose').onclick=e=>{e.preventDefault();$('keydlg').close()};
-// Konum: mevcut konum (izin verilirse) ya da son bilinen konum
-function useLocation(p,src){
- VardimOffline.saveLocation(localStorage,p);
- if(VardimOffline.insidePilot(p,{lat:D.pilot.lat,lon:D.pilot.lon,radius_m:D.pilot.radius_m+150})){$('away').hidden=true;moveOrigin(p.lat,p.lon);note(src+' pilot bölgede, rota oradan hesaplandı.');return}
- const near=VardimOffline.nearestOpenSafe(p,allSafe(),new Set(['karakol','hastane','eczane','akaryakit','market']),4);
+// Konum: telefonun konumu sürekli izlenir ve kaydedilir. GPS/izin/internet yoksa
+// son bilinen konumdan başlanır; kullanıcı başlangıcı elle taşırsa takip durur.
+const hhmm=t=>new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+function useLocation(p,src,quiet){
+ if(VardimOffline.insidePilot(p,{lat:D.pilot.lat,lon:D.pilot.lon,radius_m:D.pilot.radius_m+150})){$('away').hidden=true;if(!quiet)st.fitted=false;moveOrigin(p.lat,p.lon,true);if(!quiet)note(src+' · rota buradan hesaplandı.');return}
+ const near=VardimOffline.nearestOpenSafe(p,allSafe(),HELP_CATS,4);
  const km=VardimOffline.distance(p,{lat:D.pilot.lat,lon:D.pilot.lon})/1000;
  $('away').hidden=false;
  $('awayh').textContent=`${src} pilot bölgenin ${km.toLocaleString('tr-TR',{maximumFractionDigits:1})} km dışında. En yakın açık güvenli noktalar:`;
  $('awayl').innerHTML=near.length?near.map(n=>`<li><span>${esc(n.name)} · ${esc(CAT[n.cat][0])}</span><b>${n.dist_m>=1000?(n.dist_m/1000).toLocaleString('tr-TR',{maximumFractionDigits:1})+' km':n.dist_m+' m'} · ${n.yon}</b></li>`).join(''):'<li><span>Önbellekte açık güvenli nokta yok</span></li>';
 }
-$('locb').onclick=()=>{
- if(!navigator.geolocation){const l=VardimOffline.loadLocation(localStorage);return l?useLocation(l,'Son bilinen konumun'):note('Konum alınamadı.')}
- navigator.geolocation.getCurrentPosition(g=>useLocation({lat:g.coords.latitude,lon:g.coords.longitude},'Konumun'),()=>{const l=VardimOffline.loadLocation(localStorage);l?useLocation(l,'Son bilinen konumun'):note('Konum izni yok, başlangıcı haritadan seç.')},{timeout:6000,maximumAge:600000});
-};
+function useLast(why){
+ const l=VardimOffline.loadLocation(localStorage);
+ if(l){useLocation(l,`Son bilinen konumun (${hhmm(l.t)})`,false);return true}
+ if(why)note(why);return false;
+}
+function onFix(g){
+ const p={lat:g.coords.latitude,lon:g.coords.longitude};
+ VardimOffline.saveLocation(localStorage,p);
+ const moved=!st.lastFix||VardimOffline.distance(st.lastFix,p)>25;
+ if(st.follow&&moved){const first=!st.lastFix;st.lastFix=p;useLocation(p,'Konumun',!first)}
+}
+let watchId=null;
+function startLocation(){
+ useLast(null);
+ if(!navigator.geolocation)return;
+ if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+ watchId=navigator.geolocation.watchPosition(onFix,()=>{if(st.lastFix)return;const l=VardimOffline.loadLocation(localStorage);note(l?`Konum alınamadı · son bilinen konumun (${hhmm(l.t)}) kullanılıyor.`:'Konum alınamadı, başlangıç örnek noktada. Haritadan seçebilirsin.')},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+$('locb').onclick=()=>{st.follow=true;st.lastFix=null;startLocation()};
 $('awayx').onclick=()=>{$('away').hidden=true};
 
 async function boot(){
@@ -479,6 +499,7 @@ async function boot(){
  {const [la,lo]=D.nodes[engine.nearest(st.origin.lat,st.origin.lon)];st.origin={lat:la,lon:lo}}
  goOffline();
  applyMode();
+ startLocation();
 }
 boot().catch(e=>{$('tgt').textContent='Harita yüklenemedi';$('status').textContent=e.message});
 }

@@ -5,8 +5,8 @@ from app.main import app
 
 c = TestClient(app)
 BODY = {
-    "location": {"lat": 40.9842, "lng": 29.0262},
-    "risk_zones": [{"lat": 40.9860, "lng": 29.0290, "radius_m": 100, "label": "test"}],
+    "location": {"lat": 40.988656, "lng": 29.036334},
+    "risk_zones": [{"lat": 40.988692, "lng": 29.034301, "radius_m": 100, "label": "test"}],
     "time": "2026-12-14T23:00:00+03:00",
     "preferences": {"solver": "exact"},
 }
@@ -32,7 +32,7 @@ def test_optimize_returns_geojson_and_zero_violations():
 def test_saved_blacklist_is_applied_and_deletable():
     body = {**BODY, "risk_zones": []}
     before = c.post("/api/route/optimize", json=body).json()
-    created = c.post("/api/blacklist", json={"kind": "area", "lat": 40.9860, "lng": 29.0290,
+    created = c.post("/api/blacklist", json={"kind": "area", "lat": 40.988692, "lng": 29.034301,
                                               "radius_m": 100, "label": "kayıtlı"})
     assert created.status_code == 201
     after = c.post("/api/route/optimize", json=body).json()
