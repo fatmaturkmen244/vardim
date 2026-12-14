@@ -153,6 +153,8 @@ export interface EmergencyTriggerResponse {
   notified_contacts: number;
   location_update_interval_s: number;
   arrival_check: { expected_by: ISODateTime; escalate_after_s: number };
+  delivery_status?: string;
+  client_ntfy_fallback?: { topic: string; text: string };
 }
 
 /** POST /api/emergency/{event_id}/location — v0.1'de opsiyonel. Gövde: Location + battery. */

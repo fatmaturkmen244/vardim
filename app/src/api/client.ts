@@ -153,7 +153,23 @@ export async function triggerEmergency(
 ): Promise<EmergencyTriggerResponse> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await call<EmergencyTriggerResponse>("POST", "/emergency/trigger", req, { "Idempotency-Key": idempotencyKey });
+      const res = await call<EmergencyTriggerResponse>("POST", "/emergency/trigger", req, {
+        "Idempotency-Key": idempotencyKey,
+      });
+      // Sunucu bulut IP'si ntfy.sh tarafından engellendiyse telefon kendi IP'sinden anında teslim eder.
+      if (res.client_ntfy_fallback?.topic) {
+        void fetch(`https://ntfy.sh/${encodeURIComponent(res.client_ntfy_fallback.topic)}`, {
+          method: "POST",
+          headers: {
+            Title: "VARDIM ACIL DURUM",
+            Priority: "urgent",
+            Tags: "rotating_light",
+            Click: res.live_location_url,
+          },
+          body: res.client_ntfy_fallback.text,
+        }).catch(() => {});
+      }
+      return res;
     } catch (e) {
       if (!(e instanceof NetworkError) || attempt >= retries) throw e;
       await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));

@@ -32,15 +32,20 @@ sent_messages: list[dict] = []   # console sağlayıcısı için (test/demo)
 
 async def _send_ntfy(topic: str, text: str, link: str = "") -> str:
     base = os.getenv("NTFY_BASE_URL", "https://ntfy.sh").rstrip("/")
-    headers = {"Title": "VARDIM ACIL DURUM", "Priority": "urgent", "Tags": "rotating_light"}
+    headers = {
+        "Title": "VARDIM ACIL DURUM",
+        "Priority": "urgent",
+        "Tags": "rotating_light",
+        "User-Agent": "vardim-api/0.1",
+    }
     if link:
         headers["Click"] = link
     try:
-        async with httpx.AsyncClient(timeout=8) as c:
+        async with httpx.AsyncClient(timeout=10) as c:
             r = await c.post(f"{base}/{topic}", content=text.encode("utf-8"), headers=headers)
-        return "sent" if r.is_success else "failed"
-    except httpx.HTTPError:
-        return "failed"
+        return "sent" if r.is_success else f"failed:{r.status_code}"
+    except httpx.HTTPError as e:
+        return f"failed:{type(e).__name__}"
 
 
 async def _send_textbee(phone: str, text: str) -> str:
