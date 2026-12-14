@@ -25,6 +25,21 @@ from qroute.pilot import PILOT, build_pilot_graph, load_meta  # noqa: E402
 from qroute.real_data import nearest_node  # noqa: E402
 
 TZ = ZoneInfo("Europe/Istanbul")
+
+
+def _load_dotenv() -> None:
+    """Repo kökündeki ya da backend/ içindeki .env dosyasını (varsa) ortam değişkenlerine yükler."""
+    import os
+    for env in (ROOT / ".env", ROOT / "backend" / ".env"):
+        if env.exists():
+            for line in env.read_text().splitlines():
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
 WEB = ROOT / "app" / "web"
 
 app = FastAPI(title="Vardım API", version="0.2.0")
@@ -103,6 +118,15 @@ def _hour(t: dt.datetime | None) -> int:
 
 
 # ------------------------------------------------------------------ uç noktalar
+
+@app.get("/api/config")
+def config():
+    """Tarayıcıya verilecek istemci ayarları. Google Maps anahtarı tarayıcıda kullanılır;
+    Google Cloud'da HTTP yönlendiren (referrer) kısıtı ile korunmalıdır."""
+    import os
+    key = os.environ.get("GOOGLE_MAPS_API_KEY") or os.environ.get("VITE_GOOGLE_MAPS_API_KEY") or ""
+    return {"google_maps_api_key": key, "map_id": os.environ.get("GOOGLE_MAPS_MAP_ID", "")}
+
 
 @app.get("/api/health")
 def health():

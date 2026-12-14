@@ -71,11 +71,21 @@ python run_demo.py
 
 İlk çalıştırmada `.venv` oluşturur, bağımlılıkları kurar ve tarayıcıda `http://localhost:8000` adresini açar. Haritada:
 
-- **Riskli alan ekle** modunda haritaya ya da bir güvenli noktaya dokun: 50 / 100 / 150 m yarıçaplı kırmızı daire eklenir ve rota anında yeniden hesaplanır. Daireye dokununca silinir.
-- **Konumu taşı** modunda dokunduğun yer (ya da sürüklediğin siyah işaret) başlangıç olur.
-- Yeşil çizgi QUBO/QAOA güvenli rota, kırmızı kesikli çizgi klasik en kısa rota. Önce hızlı QUBO çözümü çizilir, ardından QAOA (Qiskit Aer) doğrular.
+- **Riskli alan ekle** modunda haritaya ya da bir mekana dokun: 50 / 100 / 150 m yarıçaplı kırmızı daire eklenir (mekana dokunduysan adıyla, ör. "X Market · 100 m") ve rota anında yeniden hesaplanır. Daireye dokununca silinir.
+- **Konumu taşı** modunda dokunduğun yer (ya da sürüklediğin siyah işaret) en yakın sokak kavşağına oturtulur ve başlangıç olur.
+- Yeşil çizgi ve yeşil hedef QUBO/QAOA güvenli rota; kırmızı kesikli çizgi ve kırmızı hedef klasik en kısa rota. Önce hızlı QUBO çözümü çizilir, ardından QAOA (Qiskit Aer) doğrular.
+- Yakınlaştırdıkça ayrıntı açılır: 14 ve altında yalnızca ana yollar, park/deniz, başlangıç, hedef ve riskli alanlar; 15'te güvenli noktalar (karakol, hastane, eczane, akaryakıt, açık market) ve parklar; 16 ve üstünde sokak adları ve tüm dükkân, ofis, kafe gibi mekanlar, çakışmayan etiketlerle.
 
-Pilot veriyi OpenStreetMap'ten (`lit`, `highway` etiketleriyle) yenilemek için: `python run_demo.py --osm`. Veri `data/pilot-kadikoy-moda/` altında önbellekte durur; demo sırasında internet gerekmez (OSM harita altlığı hariç).
+### Çevrimiçi (Google Maps) ve çevrimdışı (yerel veri) harita
+
+Sağ üstteki etiket hangi katmanın açık olduğunu gösterir.
+
+- **Çevrimiçi · Google Maps:** repo kökünde `.env.example` dosyasını `.env` olarak kopyala ve `GOOGLE_MAPS_API_KEY=` satırına anahtarını yaz (`VITE_GOOGLE_MAPS_API_KEY` adı da okunur). Google Cloud'da **Maps JavaScript API** ve **Places API (New)** açık olmalı; anahtarı HTTP referrer ile `http://localhost:8000/*` adresine kısıtla. Backend anahtarı `/api/config` ile sayfaya verir; altlık gece/gündüz saatine göre koyu/açık stile geçer, mekanlar Google Places'ten harita kaydırıldıkça yenilenir. QUBO rotası, klasik rota ve riskli alanlar aynı kalır.
+- **Çevrimdışı · Yerel Veri:** anahtar yoksa, ağ yoksa, anahtar reddedilirse ya da sayfa Google'ı yükleyemezse (ör. Claude Artifact önizlemesi) harita kendiliğinden yerel veriye geçer. Bu modda Overture/OSM'den gelen deniz, park/yeşil alan, ana-ara sokak kalınlıkları, sokak adları ve 4.895 kategorili mekan (ad, kategori, konum, gece açık mı) kullanılır; internet gerekmez.
+
+`.env` git'e girmez. Anahtarı repoya ya da `standalone.html` dosyasına koyma.
+
+Pilot veriyi OpenStreetMap'ten (`lit`, `highway` etiketleriyle) yenilemek için: `python run_demo.py --osm`. Veri `data/pilot-kadikoy-moda/` altında önbellekte durur. Çevrimdışı altlık katmanları `python quantum-routing/scripts/fetch_overture_base.py` ile yenilenir.
 
 Backend olmadan çalışan sürüm: `app/web/standalone.html` dosyasını tarayıcıda aç (rota motoru tarayıcıda çalışır, QAOA yok).
 
