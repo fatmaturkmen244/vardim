@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { addContact, checkBackendHealth, getApiConfig, setApiConfig, type ApiMode } from "../api/client";
 import { DEFAULT_DURESS_PIN, DEFAULT_NORMAL_PIN, useAppStore } from "../store/useAppStore";
 
 /**
  * Kullanıcı Ayarları:
  * - Hesap Makinesi Kamuflajı (isteğe bağlı, varsayılan olarak KAPALI).
- * - Kamuflaj etkinleştirildiğinde açılış PIN'i düzenlenebilir ve tek tıkla gizlenebilir.
+ * - Sunucu Bağlantısı & Canlı Mod (APK'yı yeniden derlemeden Backend URL değiştirme + SMS kişisi ekleme).
  */
 export function SettingsPanel() {
   const stealthEnabled = useAppStore((s) => s.stealthEnabled);
@@ -12,9 +13,20 @@ export function SettingsPanel() {
   const unlockPin = useAppStore((s) => s.unlockPin);
   const setUnlockPin = useAppStore((s) => s.setUnlockPin);
   const hideToCalculator = useAppStore((s) => s.hideToCalculator);
+  const initApp = useAppStore((s) => s.initApp);
 
   const [pinInput, setPinInput] = useState(unlockPin);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  const initialApi = getApiConfig();
+  const [mode, setMode] = useState<ApiMode>(initialApi.mode);
+  const [baseUrl, setBaseUrl] = useState(initialApi.baseUrl);
+  const [connStatus, setConnStatus] = useState<{ ok: boolean; detail: string } | null>(null);
+  const [testingConn, setTestingConn] = useState(false);
+
+  const [contactName, setContactName] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactMsg, setContactMsg] = useState<string | null>(null);
 
   const handleSavePin = () => {
     setUnlockPin(pinInput);
@@ -22,8 +34,168 @@ export function SettingsPanel() {
     window.setTimeout(() => setSavedNotice(false), 2000);
   };
 
+  const handleSaveBackend = async (nextMode: ApiMode) => {
+    const cfg = setApiConfig(nextMode, baseUrl);
+    setMode(cfg.mode);
+    setBaseUrl(cfg.baseUrl);
+    if (cfg.mode === "http") {
+      setTestingConn(true);
+      const health = await checkBackendHealth(cfg.baseUrl);
+      setConnStatus(health);
+      setTestingConn(false);
+      if (health.ok) {
+        await initApp();
+      }
+    } else {
+      setConnStatus({ ok: true, detail: "Çevrimdışı Mock moda geçildi" });
+      await initApp();
+    }
+  };
+
+  const handleTestHealth = async () => {
+    setTestingConn(true);
+    setConnStatus(await checkBackendHealth(baseUrl));
+    setTestingConn(false);
+  };
+
+  const handleAddContact = async () => {
+    setContactMsg(null);
+    if (!contactName.trim() || !contactPhone.trim()) {
+      setContactMsg("Ad ve telefon (+905...) gerekli.");
+      return;
+    }
+    try {
+      await addContact(contactName.trim(), contactPhone.trim());
+      setContactMsg(`Kaydedildi: ${contactName.trim()} (${contactPhone.trim()})`);
+      setContactName("");
+      setContactPhone("");
+    } catch (e) {
+      setContactMsg(e instanceof Error ? e.message : "Kişi eklenemedi");
+    }
+  };
+
   return (
     <div className="space-y-4">
+      {/* Sunucu Bağlantısı & Canlı SMS Modu */}
+      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-white">Sunucu Bağlantısı (Canlı SMS)</h2>
+            <p className="text-[11px] text-slate-400">
+              APK&apos;yı yeniden derlemeden bilgisayardaki backend&apos;e bağlanın.
+            </p>
+          </div>
+          <span
+            className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+              mode === "http"
+                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                : "bg-slate-800 text-slate-300 border-slate-700"
+            }`}
+          >
+            {mode === "http" ? "CANLI (HTTP)" : "MOCK"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => void handleSaveBackend("mock")}
+            className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+              mode === "mock"
+                ? "bg-slate-800 border-slate-500 text-white"
+                : "bg-slate-950 border-slate-800 text-slate-400"
+            }`}
+          >
+            Mock (Çevrimdışı)
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleSaveBackend("http")}
+            className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+              mode === "http"
+                ? "bg-emerald-500/20 border-emerald-400 text-emerald-200"
+                : "bg-slate-950 border-slate-800 text-slate-400"
+            }`}
+          >
+            Canlı Backend (HTTP)
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="backend-url-input" className="block text-xs font-semibold text-slate-300">
+            Backend Adresi
+          </label>
+          <input
+            id="backend-url-input"
+            type="url"
+            value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)}
+            placeholder="http://192.168.1.50:8000/api"
+            className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white font-mono"
+          />
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => void handleSaveBackend("http")}
+              disabled={testingConn}
+              className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+            >
+              Kaydet &amp; Bağlan
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleTestHealth()}
+              disabled={testingConn}
+              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-200 text-xs font-semibold cursor-pointer"
+            >
+              {testingConn ? "Deneniyor..." : "Test Et"}
+            </button>
+          </div>
+        </div>
+
+        {connStatus && (
+          <div
+            className={`rounded-xl px-3 py-2 text-xs border ${
+              connStatus.ok
+                ? "bg-emerald-950/60 border-emerald-700 text-emerald-200"
+                : "bg-red-950/60 border-red-800 text-red-200"
+            }`}
+          >
+            {connStatus.detail}
+          </div>
+        )}
+
+        {mode === "http" && (
+          <div className="pt-2 border-t border-slate-800 space-y-2">
+            <div className="text-xs font-semibold text-slate-300">Güvenilir Kişi Ekle (SMS Alıcısı)</div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={contactName}
+                onChange={(e) => setContactName(e.target.value)}
+                placeholder="Ad (ör. Anne)"
+                className="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              />
+              <input
+                type="tel"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+                placeholder="+905551112233"
+                className="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white font-mono"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleAddContact()}
+              className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white cursor-pointer"
+            >
+              SMS Kişisi Kaydet
+            </button>
+            {contactMsg && <div className="text-[11px] text-sky-300">{contactMsg}</div>}
+          </div>
+        )}
+      </div>
+
       {/* Hesap Makinesi Kamuflajı Kartı */}
       <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4">
         <div className="flex items-start justify-between gap-3">

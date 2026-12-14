@@ -20,11 +20,74 @@ import { ApiError, createHttpTransport, NetworkError, type HttpMethod, type Tran
 import { mockTransport } from "./mock/server";
 import { uuid } from "../lib/time";
 
-const MODE = (import.meta.env?.VITE_API_MODE ?? "mock") as "mock" | "http";
-const BASE = import.meta.env?.VITE_API_BASE_URL ?? "http://localhost:8000/api";
+export const API_MODE_KEY = "vardim_api_mode";
+export const API_BASE_KEY = "vardim_api_base_url";
 
-export const transport: Transport = MODE === "http" ? createHttpTransport(BASE) : mockTransport;
-export const apiMode = transport.name;
+export type ApiMode = "mock" | "http";
+
+const ENV_MODE = (import.meta.env?.VITE_API_MODE ?? "mock") as ApiMode;
+const ENV_BASE = import.meta.env?.VITE_API_BASE_URL ?? "http://localhost:8000/api";
+
+export function normalizeBaseUrl(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (!trimmed) return ENV_BASE;
+  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
+  return /\/api$/i.test(withProto) ? withProto : `${withProto}/api`;
+}
+
+function readInitialConfig(): { mode: ApiMode; baseUrl: string } {
+  try {
+    if (typeof localStorage !== "undefined") {
+      const savedMode = localStorage.getItem(API_MODE_KEY);
+      const savedBase = localStorage.getItem(API_BASE_KEY);
+      const mode: ApiMode = savedMode === "http" || savedMode === "mock" ? savedMode : ENV_MODE;
+      const baseUrl = savedBase ? normalizeBaseUrl(savedBase) : ENV_BASE;
+      return { mode, baseUrl };
+    }
+  } catch {
+    /* depolama erişilemezse env varsayılanı */
+  }
+  return { mode: ENV_MODE, baseUrl: ENV_BASE };
+}
+
+let currentConfig = readInitialConfig();
+export let transport: Transport =
+  currentConfig.mode === "http" ? createHttpTransport(currentConfig.baseUrl) : mockTransport;
+export let apiMode: ApiMode = transport.name;
+
+export function getApiConfig(): { mode: ApiMode; baseUrl: string } {
+  return { ...currentConfig };
+}
+
+export function setApiConfig(mode: ApiMode, baseUrl?: string): { mode: ApiMode; baseUrl: string } {
+  const nextBase = baseUrl !== undefined ? normalizeBaseUrl(baseUrl) : currentConfig.baseUrl;
+  currentConfig = { mode, baseUrl: nextBase };
+  transport = mode === "http" ? createHttpTransport(nextBase) : mockTransport;
+  apiMode = transport.name;
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(API_MODE_KEY, mode);
+      localStorage.setItem(API_BASE_KEY, nextBase);
+    }
+  } catch {
+    /* yalnızca bellekte tut */
+  }
+  return { ...currentConfig };
+}
+
+export async function checkBackendHealth(baseUrl?: string): Promise<{ ok: boolean; detail: string }> {
+  const url = normalizeBaseUrl(baseUrl ?? currentConfig.baseUrl);
+  const probe = createHttpTransport(url);
+  try {
+    const res = await probe.request({ method: "GET", path: "/health", headers: {} });
+    if (res.status >= 200 && res.status < 300) {
+      return { ok: true, detail: `Bağlandı (${url})` };
+    }
+    return { ok: false, detail: `Sunucu HTTP ${res.status} döndü` };
+  } catch {
+    return { ok: false, detail: `Erişilemedi (${url}) — aynı Wi-Fi ve 8000 portunu kontrol edin` };
+  }
+}
 
 const TOKEN_KEY = "calc_tk";
 function token(): string {
@@ -123,6 +186,11 @@ export function deleteBlacklist(id: string): Promise<null> {
 /** Gerçek backend (feat/backend-offline) ile normal/duress PIN hash senkronizasyonu. */
 export function syncPins(pinHash: string, duressPinHash: string): Promise<null> {
   return call<null>("PUT", "/users/me/pins", { pin_hash: pinHash, duress_pin_hash: duressPinHash });
+}
+
+/** Gerçek backend'e güvenilir SMS kişisi ekler (E.164, ör. +905551112233). */
+export function addContact(name: string, phone: string): Promise<{ name: string; phone: string }> {
+  return call<{ name: string; phone: string }>("POST", "/contacts", { name, phone });
 }
 
 export { ApiError, NetworkError };
