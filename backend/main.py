@@ -6,7 +6,7 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Literal
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
@@ -38,6 +38,11 @@ from live_page import LIVE_PAGE  # noqa: E402
 
 TZ = timezone(timedelta(hours=3))
 BASE_URL = os.getenv("VARDIM_BASE_URL", "http://localhost:8000")
+if security.IS_PRODUCTION and not BASE_URL.startswith("https://"):
+    raise RuntimeError("VARDIM_BASE_URL must be HTTPS in production")
+if security.IS_PRODUCTION and os.getenv("SMS_PROVIDER", "console").lower() == "console":
+    raise RuntimeError("Production cannot use console SMS provider (simulated delivery)")
+
 LIVE_TTL_S = 2 * 3600
 UPDATE_INTERVAL_S = 15
 ARRIVAL_EXPECTED_MIN = 12
@@ -46,7 +51,7 @@ BATTERY_CRITICAL = 15
 MAX_BAD_PIN = 3
 
 # Demo: app/ ekibinin varsayılan token'ı ("demo-jwt"). Üretimde VARDIM_DEV_AUTH=0 yapın.
-DEV_AUTH = os.getenv("VARDIM_DEV_AUTH", "1") == "1"
+DEV_AUTH = not security.IS_PRODUCTION and os.getenv("VARDIM_DEV_AUTH", "1") == "1"
 DEMO_PHONE = os.getenv("VARDIM_DEMO_CONTACT_PHONE")   # örn. +905551112233
 
 store = db.Store()
@@ -166,7 +171,7 @@ class LocUpdate(Location):
 
 class ArrivedReq(BaseModel):
     event_id: str
-    status: str                       # arrived | cancelled
+    status: Literal["arrived", "cancelled"]
     pin_hash: Optional[str] = None
     location: Optional[Location] = None
     arrived_poi_id: Optional[str] = None
@@ -196,9 +201,17 @@ class PinsReq(BaseModel):
 
 # ---- uygulama ----
 async def _loop():
+    """Monitor overdue alarms and purge old closed events once daily."""
+    last_cleanup = 0.0
     while True:
         await asyncio.sleep(1)
         await check_escalations()
+        if time.monotonic() - last_cleanup >= 86400 or last_cleanup == 0:
+            retention_days = int(os.getenv("VARDIM_CLOSED_EVENT_RETENTION_DAYS", "30"))
+            if retention_days < 1 or retention_days > 365:
+                raise RuntimeError("VARDIM_CLOSED_EVENT_RETENTION_DAYS must be 1..365")
+            store.prune_closed_events(now_dt() - timedelta(days=retention_days))
+            last_cleanup = time.monotonic()
 
 
 @asynccontextmanager
@@ -237,7 +250,9 @@ def pilot_info(hour: Optional[int] = None):
 
 @app.post("/api/auth/dev-token")
 def dev_token(user: str = "usr_demo"):
-    """Yalnızca demo: gerçek auth gelene kadar JWT üretir."""
+    """Only available when demo authorization has been explicitly enabled."""
+    if not DEV_AUTH:
+        raise ApiError(404, "NOT_FOUND", "Development token endpoint disabled")
     return {"token": security.make_jwt(user)}
 
 
@@ -260,6 +275,14 @@ def set_pins(p: PinsReq, uid: str = Depends(get_user)):
     if p.pin_hash == p.duress_pin_hash:
         raise ApiError(400, "VALIDATION_ERROR", "normal ve duress PIN farklı olmalı")
     store.set_pins(uid, security.hash_pin(p.pin_hash), security.hash_pin(p.duress_pin_hash))
+
+# --- privacy: self-service data erasure (only when no emergency is active) ---
+@app.delete("/api/users/me/data", status_code=204)
+def delete_my_personal_data(uid: str = Depends(get_user)):
+    """Delete the authenticated user's stored records, not other users' data."""
+    if store.has_active_emergency(uid):
+        raise ApiError(409, "ACTIVE_EMERGENCY", "Önce aktif acil durum kapatılmalı")
+    store.delete_user_data(uid)
 
 
 # --- 1. route/optimize ---
@@ -354,9 +377,10 @@ def live_view(event_id: str, t: str, request: Request):
     if not ev or not secrets.compare_digest(ev["token"], t) or ev["token_exp"] < time.time():
         raise ApiError(404, "NOT_FOUND", "Bağlantı geçersiz veya süresi doldu")
     if "text/html" in request.headers.get("accept", ""):   # tarayıcı -> harita sayfası
-        return HTMLResponse(LIVE_PAGE)
-    return {"status": ev["status"], "location": ev["loc"], "battery_pct": ev["battery"],
-            "address_text": ev["address_text"]}
+        return HTMLResponse(LIVE_PAGE, headers={"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"})
+    return JSONResponse({"status": ev["status"], "location": ev["loc"], "battery_pct": ev["battery"],
+                         "address_text": ev["address_text"]},
+                        headers={"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"})
 
 
 # --- 3. emergency/arrived ---
@@ -369,7 +393,7 @@ async def arrived(req: ArrivedReq, uid: str = Depends(get_user)):
     # İki kontrol de her zaman yapılır: yanıt süresi PIN türünden bağımsız kalsın.
     is_duress = security.pin_matches(req.pin_hash, u["duress_pin"])
     is_normal = security.pin_matches(req.pin_hash, u["pin"])
-    if req.status == "cancelled":
+    if req.status == "cancelled" and is_normal:
         ev["status"] = "cancelled"
         store.save_event(ev)
         await _notify(ev, "Yanlış alarm, iptal edildi")
