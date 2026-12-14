@@ -10,11 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build:mobile": "tsc --noEmit && vite build --mode mobile",
-    "cap:sync": "npm run build && cap sync",
-    "android": "npm run build && cap sync android && cap open android",
-    "ios": "npm run build && cap sync ios && cap open ios",
-    "android:api": "npm run build:mobile && cap sync android && cap open android",
-    "ios:api": "npm run build:mobile && cap sync ios && cap open ios"
+    "cap:sync": "npm run build:app && cap sync",
+    "android": "npm run build:app && cap sync android && cap open android",
+    "ios": "npm run build:app && cap sync ios && cap open ios",
+    "build:app": "node scripts/build-route-ui.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

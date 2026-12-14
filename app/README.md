@@ -48,4 +48,4 @@ Başlatma: repo kökünde `python run_demo.py`.
 
 ## Mobil (iOS ve Android)
 
-Capacitor ile yerel uygulama: [MOBILE.md](MOBILE.md). Kısaca `npm run android` ya da (Mac) `npm run ios`.
+Capacitor ile yerel uygulama: [MOBILE.md](MOBILE.md). Uygulama rota haritası arayüzüyle açılır (`web/standalone.html`); bu React arayüzü tarayıcıda `npm run dev` ile açılır. Kısaca `npm run android` ya da (Mac) `npm run ios`.

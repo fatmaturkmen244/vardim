@@ -34,6 +34,7 @@ env/
 .ipynb_checkpoints/
 *.egg-info/
 dist/
+dist-mobile/
 build/
 htmlcov/
 .coverage

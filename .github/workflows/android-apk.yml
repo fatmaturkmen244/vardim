@@ -1,6 +1,6 @@
 name: android-apk
 
-# Test için debug APK derler. Uygulama mock backend ile açılır (sunucu/internet gerekmez).
+# Test için debug APK derler. Uygulama rota haritasıyla açılır; veri ve Leaflet pakette (sunucu/internet gerekmez).
 # Çıktı: Actions "artifact" olarak ve "apk-latest" ön sürümüne (Releases) eklenir.
 on:
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
       - name: Web derlemesi ve Android'e kopyalama
         run: |
           npm ci
-          npm run build
+          npm run build:app
           npx cap sync android
       - name: Debug APK
         working-directory: app/android
@@ -58,5 +58,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --prerelease --title "Vardım test APK (debug)" --notes "Test için debug APK. Telefonda bilinmeyen kaynaklardan yüklemeye izin ver. Uygulama 'Hesap Makinesi' adıyla açılır; 112= güvenlik panelini açar." --target "$GITHUB_SHA"
+          NOTES="Test için debug APK. Telefonda bilinmeyen kaynaklardan yüklemeye izin ver. Uygulama 'Vardım' adıyla açılır ve rota haritasını gösterir; internetsiz çalışır."
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --prerelease --title "Vardım test APK (debug)" --notes "$NOTES" --target "$GITHUB_SHA"
+          gh release edit apk-latest --notes "$NOTES"
           gh release upload apk-latest vardim-debug.apk --clobber
