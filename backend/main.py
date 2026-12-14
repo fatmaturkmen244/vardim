@@ -37,7 +37,7 @@ import security  # noqa: E402
 from live_page import LIVE_PAGE  # noqa: E402
 
 TZ = timezone(timedelta(hours=3))
-BASE_URL = os.getenv("VARDIM_BASE_URL", "http://localhost:8000")
+BASE_URL = (os.getenv("VARDIM_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000").rstrip("/")
 LIVE_TTL_S = 2 * 3600
 UPDATE_INTERVAL_S = 15
 ARRIVAL_EXPECTED_MIN = 12

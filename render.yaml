@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: vardim-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SMS_PROVIDER
+        value: textbee
+      - key: TEXTBEE_API_KEY
+        sync: false
+      - key: TEXTBEE_DEVICE_ID
+        sync: false
+      - key: VARDIM_DEMO_CONTACT_PHONE
+        sync: false
+      - key: VARDIM_DEV_AUTH
+        value: "1"
+      - key: VARDIM_CORS
+        value: "*"
+      - key: VARDIM_JWT_SECRET
+        generateValue: true
+      - key: VARDIM_MASTER_KEY
+        generateValue: true
