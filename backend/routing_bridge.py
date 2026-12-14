@@ -1,8 +1,8 @@
 ﻿"""Güvenli nokta veri katmanı + route/optimize köprüsü.
 
 - Veri: data/sample/safe_points.json (veri ekibi: `lng`, `is_24_7`) -> sözleşme SafePoint (`lon`, `open_24_7`, `open_now`).
-- Rota: quantum-routing paketi (qroute.optimize_route) kullanılır. Konum semt grafının dışındaysa ya da
-  qiskit/qroute yüklü değilse kara listeden arındırılmış klasik yedek (en yakın nokta + düz hat) döner.
+- Rota: quantum-routing paketi (qroute.optimize_route) kullanılır. Sokak grafı yoksa
+  uygulamanın yaya rotalama servisine başvurabilmesi için SolverUnavailable yükseltilir.
 """
 import json
 import math
@@ -18,9 +18,12 @@ DATA = ROOT / "data" / "sample" / "safe_points.json"
 sys.path.insert(0, str(ROOT / "quantum-routing"))
 
 R = 6_371_000.0
-WALK_M_PER_MIN = 81.0
 CONTRACT_TYPES = {"petrol", "market", "eczane", "karakol"}   # 'hospital' sözleşmede yok -> rota hedefi olmaz
 MAX_GRAPH_DISTANCE_M = 1000   # konum semt grafına bundan uzaksa qroute kullanılmaz
+
+
+class SolverUnavailable(Exception):
+    """Yürünebilir bir sokak rotası hesaplanamadı."""
 
 
 def haversine_m(a_lat, a_lon, b_lat, b_lon) -> float:
@@ -159,14 +162,13 @@ def _qroute_optimize(loc, rules, extra_ids, prefs, when) -> Optional[dict]:
 
 
 # ---------------------------------------------------------------- yedek
-def _fallback(loc, rules, extra_ids, prefs, when) -> Optional[dict]:
+def _has_open_candidate(rules, extra_ids, prefs) -> bool:
     pois = load_points()
     banned = []
     for r in rules:
         c = _poi_coords(r["poi_id"], pois) if "poi_id" in r else (r["lat"], r["lon"])
         if c:
             banned.append((c[0], c[1], r["radius_m"]))
-    cands = []
     for p in pois:
         if p["id"] in extra_ids or not p["open_now"]:
             continue
@@ -174,20 +176,8 @@ def _fallback(loc, rules, extra_ids, prefs, when) -> Optional[dict]:
             continue
         if any(haversine_m(p["lat"], p["lon"], a, b) <= r for a, b, r in banned):
             continue
-        pref = prefs.get("preferred_types") or []
-        rank = pref.index(p["type"]) if p["type"] in pref else len(pref)
-        cands.append((rank, haversine_m(loc["lat"], loc["lon"], p["lat"], p["lon"]), p))
-    if not cands:
-        return None
-    _, dist, best = min(cands, key=lambda x: (x[0], x[1]))
-    route = {"polyline": [{"lat": loc["lat"], "lon": loc["lon"]}, {"lat": best["lat"], "lon": best["lon"]}],
-             "names": ["Konumunuz", best["name"]], "distance_m": round(dist, 1),
-             "eta_min": round(dist / WALK_M_PER_MIN, 1), "safety_score": None,
-             "min_edge_safety": None, "blacklist_violations": 0}
-    return {"target_safe_point": best, "quantum_route": route, "classical_shortest_route": route,
-            "comparison": {"extra_distance_m": 0.0, "extra_distance_pct": 0.0, "safety_gain": 0.0},
-            "solver": {"name": "none", "backend": None, "num_qubits": 0, "qubo_energy": None,
-                       "seconds": 0.0, "fallback_used": "classical_safe_dijkstra"}}
+        return True
+    return False
 
 
 def _plain(o):
@@ -214,7 +204,7 @@ def _run_isolated(req: dict) -> Optional[dict]:
 def optimize(loc, blacklist_rules, extra_points, extra_ids, prefs, when) -> Optional[dict]:
     rules = _rules_to_points(blacklist_rules, when, {}) + [
         {"lat": e["lat"], "lon": e["lon"], "radius_m": e.get("radius_m", 120)} for e in extra_points]
-    # 1) istenen çözücü (QAOA dahil), 2) çökme/zaman aşımında simüle tavlama, 3) düz yedek
+    # İstenen çözücü, ardından çökme/zaman aşımında simüle tavlama.
     attempts = [prefs]
     if prefs.get("solver", "auto") != "simulated_annealing":
         attempts.append({**prefs, "solver": "simulated_annealing"})
@@ -231,5 +221,7 @@ def optimize(loc, blacklist_rules, extra_points, extra_ids, prefs, when) -> Opti
                 res["solver"]["fallback_used"] = "classical_safe_dijkstra"   # istemci QAOA'yı alamadı
             return res
         break   # "unavailable": qroute/qiskit yok ya da konum kapsam dışı
-    return _fallback(loc, rules, extra_ids, prefs, when)
+    if _has_open_candidate(rules, extra_ids, prefs):
+        raise SolverUnavailable()
+    return None
 

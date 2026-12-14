@@ -1,5 +1,6 @@
 ﻿"""Vardım backend — docs/api-contract.md v0.1 (SQLite kalıcı depolama)."""
 import asyncio
+import logging
 import os
 import secrets
 import time
@@ -44,6 +45,8 @@ ARRIVAL_EXPECTED_MIN = 12
 ESCALATE_AFTER_S = 300
 BATTERY_CRITICAL = 15
 MAX_BAD_PIN = 3
+ARRIVAL_RETRY_DELAYS = (30, 120, 300)
+logger = logging.getLogger(__name__)
 
 # Demo: app/ ekibinin varsayılan token'ı ("demo-jwt"). Üretimde VARDIM_DEV_AUTH=0 yapın.
 DEV_AUTH = os.getenv("VARDIM_DEV_AUTH", "1") == "1"
@@ -77,7 +80,7 @@ def get_user(authorization: Optional[str] = Header(default=None)) -> str:
     uid = security.verify_jwt(raw) or ("usr_demo" if DEV_AUTH and raw == "demo-jwt" else None)
     if not uid:
         raise ApiError(401, "UNAUTHORIZED", "Geçersiz veya süresi dolmuş token")
-    store.ensure_user(uid, default_phone=DEMO_PHONE)
+    store.ensure_user(uid, default_phone=DEMO_PHONE if uid == "usr_demo" else None)
     return uid
 
 
@@ -185,7 +188,7 @@ class BlacklistReq(BaseModel):
 
 
 class ContactReq(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=100)
     phone: str                      # E.164, ör. +905551112233
 
 
@@ -198,14 +201,19 @@ class PinsReq(BaseModel):
 async def _loop():
     while True:
         await asyncio.sleep(1)
-        await check_escalations()
+        for entry in await asyncio.gather(check_escalations(), deliver_arrival_notification(), return_exceptions=True):
+            if isinstance(entry, Exception):
+                logger.error("Bildirim görevi tamamlanamadı (%s)", type(entry).__name__)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     t = asyncio.create_task(_loop())
-    yield
-    t.cancel()
+    try:
+        yield
+    finally:
+        t.cancel()
+        await asyncio.gather(t, return_exceptions=True)
 
 
 app = FastAPI(title="Vardım API", version="0.1", lifespan=lifespan)
@@ -236,11 +244,10 @@ def health():
 
 @app.get("/api/status")
 def status():
-    """Bildirim sağlayıcı ve son teslimat durumları (gizli bilgi içermez)."""
+    """Herkese açık sağlayıcı yapılandırma özeti."""
     return {
         "sms_provider": os.getenv("SMS_PROVIDER", "console").lower(),
         "ntfy_topic_set": bool(os.getenv("NTFY_TOPIC")),
-        "last_deliveries": store.list_sent_log()[-5:],
     }
 
 
@@ -259,32 +266,58 @@ def dev_token(user: str = "usr_demo"):
 # --- kişiler / PIN (sözleşme dışı destek uçları) ---
 @app.get("/api/contacts")
 def list_contacts(uid: str = Depends(get_user)):
-    return {"items": store.get_user(uid)["contacts"]}
+    topic = store.get_topic(uid) if os.getenv("SMS_PROVIDER", "console").lower() == "ntfy" else None
+    return {"items": store.get_user(uid)["contacts"],
+            "subscription_url": f"{notifier.ntfy_base_url()}/{topic}" if topic else None}
+
+
+@app.post("/api/auth/device", status_code=201)
+def register_device():
+    uid = "device_" + secrets.token_hex(24)
+    store.ensure_user(uid)
+    return {"token": security.make_jwt(uid, ttl_s=365 * 24 * 3600)}
 
 
 @app.post("/api/contacts", status_code=201)
 def add_contact(c: ContactReq, uid: str = Depends(get_user)):
+    name = c.name.strip()
+    if not name:
+        raise ApiError(400, "VALIDATION_ERROR", "Kişinin adı gerekli")
     if not notifier.valid_phone(c.phone):
         raise ApiError(400, "VALIDATION_ERROR", "phone E.164 biçiminde olmalı (+905551112233)")
-    store.add_contact(uid, c.name, c.phone)
-    return c
+    added = store.add_contact(uid, name, c.phone)
+    if os.getenv("SMS_PROVIDER", "console").lower() == "ntfy" and uid != "usr_demo":
+        store.ensure_topic(uid)
+    if not added:
+        raise ApiError(409, "CONTACT_EXISTS", "Bu telefon numarası zaten kayıtlı")
+    return {"name": name, "phone": c.phone}
+
+
+def notification_topic(uid: str) -> str | None:
+    return store.get_topic(uid) or ("" if uid.startswith("device_") else None)
 
 
 @app.put("/api/users/me/pins", status_code=204)
-def set_pins(p: PinsReq, uid: str = Depends(get_user)):
+def set_pins(p: PinsReq, initialize_only: bool = False, uid: str = Depends(get_user)):
     if p.pin_hash == p.duress_pin_hash:
         raise ApiError(400, "VALIDATION_ERROR", "normal ve duress PIN farklı olmalı")
-    store.set_pins(uid, security.hash_pin(p.pin_hash), security.hash_pin(p.duress_pin_hash))
+    store.set_pins(uid, security.hash_pin(p.pin_hash), security.hash_pin(p.duress_pin_hash), initialize_only)
 
 
 # --- 1. route/optimize ---
 @app.post("/api/route/optimize")
 def route_optimize(req: OptimizeReq, uid: str = Depends(get_user)):
-    when = datetime.fromisoformat(req.time) if req.time else now_dt()
+    try:
+        when = datetime.fromisoformat(req.time) if req.time else now_dt()
+    except ValueError as exc:
+        raise ApiError(400, "VALIDATION_ERROR", "time ISO 8601 biçiminde olmalı") from exc
     saved = [security.decrypt_for(uid, b) for _, b in store.bl_list(uid)] if req.blacklist.use_saved else []
     extras = [p.normalized() for p in req.risk_zones] + [p.normalized() for p in req.blacklist.extra_points]
-    res = rb.optimize(req.location.normalized(), saved, extras,
-                      req.blacklist.extra_business_ids, req.preferences.model_dump(), when)
+    try:
+        res = rb.optimize(req.location.normalized(), saved, extras,
+                          req.blacklist.extra_business_ids, req.preferences.model_dump(), when)
+    except rb.SolverUnavailable as exc:
+        raise ApiError(503, "SOLVER_UNAVAILABLE", "Sokak grafından yaya rotası hesaplanamadı") from exc
     if res is None:
         raise ApiError(422, "NO_REACHABLE_SAFE_POINT", "Ulaşılabilir açık güvenli nokta bulunamadı")
     res["request_id"] = "req_" + secrets.token_hex(8)
@@ -310,7 +343,8 @@ async def _notify(ev: dict, subject: str, extra: str = "") -> tuple[list[dict], 
     subj = f"{subject} {extra}".strip()
     text = notifier.build_sms(subj, ev["live_url"], ev["battery"],
                               sp["name"] if sp else None, ev.get("address_text"))
-    results = await notifier.notify_contacts([c["phone"] for c in u["contacts"]], text, link=ev["live_url"])
+    results = await notifier.notify_contacts([c["phone"] for c in u["contacts"]], text,
+                                             link=ev["live_url"], topic=notification_topic(ev["user"]))
     for r in results:
         store.add_sent_log(ev["id"], subject, r["status"])
     return results, text
@@ -344,8 +378,13 @@ async def trigger(req: TriggerReq, idempotency_key: Optional[str] = Header(defau
                   "arrival_check": {"expected_by": iso(ev["expected_by"]), "escalate_after_s": ESCALATE_AFTER_S},
                   "delivery_status": delivery}
     # Bulut IP'si ntfy.sh tarafından engellenirse telefon kendi IP'sinden anında yedek gönderim yapabilir.
-    if os.getenv("SMS_PROVIDER", "console").lower() == "ntfy" and delivery != "sent" and os.getenv("NTFY_TOPIC"):
-        resp["client_ntfy_fallback"] = {"topic": os.getenv("NTFY_TOPIC"), "text": alert_text}
+    fallback_topic = notification_topic(uid)
+    if fallback_topic is None:
+        fallback_topic = os.getenv("NTFY_TOPIC")
+    if (os.getenv("SMS_PROVIDER", "console").lower() == "ntfy" and delivery != "sent"
+            and notifier.ntfy_base_url() == "https://ntfy.sh"
+            and not os.getenv("NTFY_ACCESS_TOKEN") and fallback_topic):
+        resp["client_ntfy_fallback"] = {"topic": fallback_topic, "text": alert_text}
     if idempotency_key:
         store.save_idem(uid, idempotency_key, resp)
     return resp
@@ -360,13 +399,10 @@ def _own_event(uid: str, eid: str) -> dict:
 
 @app.post("/api/emergency/{event_id}/location", status_code=204)
 def update_location(event_id: str, upd: LocUpdate, uid: str = Depends(get_user)):
-    ev = _own_event(uid, event_id)
-    if ev["status"] not in ("active", "escalated_duress", "escalated_bad_pin"):
+    _own_event(uid, event_id)
+    battery = upd.battery.level_pct if upd.battery else None
+    if not store.update_event_location(event_id, upd.normalized(), battery, time.time()):
         raise ApiError(409, "EVENT_ALREADY_CLOSED", "Olay kapalı")
-    ev["loc"] = {k: v for k, v in upd.normalized().items() if k != "battery"}
-    if upd.battery:
-        ev["battery"] = upd.battery.level_pct
-    store.save_event(ev)
 
 
 @app.get("/l/{event_id}")
@@ -374,54 +410,72 @@ def live_view(event_id: str, t: str, request: Request):
     ev = store.get_event(event_id)
     if not ev or not secrets.compare_digest(ev["token"], t) or ev["token_exp"] < time.time():
         raise ApiError(404, "NOT_FOUND", "Bağlantı geçersiz veya süresi doldu")
+    headers = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
     if "text/html" in request.headers.get("accept", ""):   # tarayıcı -> harita sayfası
-        return HTMLResponse(LIVE_PAGE)
-    return {"status": ev["status"], "location": ev["loc"], "battery_pct": ev["battery"],
-            "address_text": ev["address_text"]}
+        return HTMLResponse(LIVE_PAGE, headers=headers)
+    sharing = ev["status"] not in ("closed_safe", "cancelled")
+    return JSONResponse({"status": ev["status"], "location": ev["loc"] if sharing else None,
+                         "battery_pct": ev["battery"] if sharing else None,
+                         "address_text": ev["address_text"] if sharing else None}, headers=headers)
 
 
 # --- 3. emergency/arrived ---
 @app.post("/api/emergency/arrived")
 async def arrived(req: ArrivedReq, uid: str = Depends(get_user)):
     ev = _own_event(uid, req.event_id)
-    if ev["status"] in ("closed_safe", "cancelled"):
+    if ev["status"] != "active":
         raise ApiError(409, "EVENT_ALREADY_CLOSED", "Olay zaten kapatıldı")
     u = store.get_user(uid)
     # İki kontrol de her zaman yapılır: yanıt süresi PIN türünden bağımsız kalsın.
     is_duress = security.pin_matches(req.pin_hash, u["duress_pin"])
     is_normal = security.pin_matches(req.pin_hash, u["pin"])
-    if req.status == "cancelled":
-        ev["status"] = "cancelled"
-        store.save_event(ev)
-        await _notify(ev, "Yanlış alarm, iptal edildi")
-    elif is_duress:
-        ev["status"] = "escalated_duress"
-        store.save_event(ev)
-        await _notify(ev, "ACİL: baskı altında onay")
+    valid = is_normal or is_duress
+    bad_pins = ev["bad_pins"] + int(not valid)
+    if is_duress:
+        state = "escalated_duress"
     elif is_normal:
-        ev["status"] = "closed_safe"
-        store.save_event(ev)
-        await _notify(ev, "Güvende")
+        state = "cancelled" if req.status == "cancelled" else "closed_safe"
     else:
-        ev["bad_pins"] += 1
-        if ev["bad_pins"] >= MAX_BAD_PIN:
-            ev["status"] = "escalated_bad_pin"
-            store.save_event(ev)
-            await _notify(ev, "ACİL: hatalı PIN")
-        else:
-            store.save_event(ev)
-        raise ApiError(401, "UNAUTHORIZED", "PIN doğrulanamadı")   # app/ mock ile aynı davranış
-    # normal / duress: istemciye hep aynı yanıt
-    return {"event_id": ev["id"], "ui_message": "Güvendesiniz. Alarm kapatıldı.", "closed_at": iso(now_dt())}
+        state = "escalated_bad_pin" if bad_pins >= MAX_BAD_PIN else "active"
+    if not store.record_arrival(ev["id"], state, bad_pins, ev["bad_pins"]):
+        raise ApiError(409, "EVENT_ALREADY_CLOSED", "Olay değişti. Tekrar deneyin.")
+    if not valid:
+        raise ApiError(401, "UNAUTHORIZED", "PIN doğrulanamadı")
+    message = "Alarm iptal edildi." if req.status == "cancelled" else "Güvendesiniz. Alarm kapatıldı."
+    return {"event_id": ev["id"], "ui_message": message, "closed_at": iso(now_dt())}
+
+
+async def deliver_arrival_notification() -> None:
+    job = store.claim_arrival_notification(time.time())
+    if job is None:
+        return
+    ev = store.get_event(job["event_id"])
+    kind = job["kind"]
+    subject, message = {
+        "closed_safe": ("Güvende", "Vardım: Eve vardım, güvendeyim."),
+        "cancelled": ("Yanlış alarm", "Vardım: Yanlış alarm, alarm iptal edildi."),
+        "escalated_duress": ("ACİL: baskı altında onay", None),
+        "escalated_bad_pin": ("ACİL: hatalı PIN", None),
+    }[kind]
+    if message is None:
+        results, _ = await _notify(ev, subject)
+    else:
+        phones = [c["phone"] for c in store.get_user(ev["user"])["contacts"]]
+        results = await notifier.notify_contacts(phones, message, urgent=False, topic=notification_topic(ev["user"]))
+        for result in results:
+            store.add_sent_log(ev["id"], subject, result["status"])
+    delay = next((r["retry_after_s"] for r in results if "retry_after_s" in r), None)
+    retry_at = None
+    if delay is not None and job["attempts"] < len(ARRIVAL_RETRY_DELAYS):
+        retry_at = time.time() + max(delay, ARRIVAL_RETRY_DELAYS[job["attempts"]])
+    store.finish_arrival_notification(job, retry_at)
 
 
 async def check_escalations(at: Optional[datetime] = None) -> list[str]:
     at = at or now_dt()
     out = []
     for ev in store.active_unescalated_events():
-        if at >= ev["expected_by"] + timedelta(seconds=ESCALATE_AFTER_S):
-            ev["escalated"] = True
-            store.save_event(ev)
+        if at >= ev["expected_by"] + timedelta(seconds=ESCALATE_AFTER_S) and store.mark_escalated(ev["id"]):
             await _notify(ev, "Varış onayı gelmedi - ikinci uyarı")
             out.append(ev["id"])
     return out

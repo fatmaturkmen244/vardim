@@ -33,7 +33,7 @@ export function RouteComparisonCard() {
   if (routeLoading && !route) {
     return (
       <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-400 animate-pulse">
-        Kuantum güvenli rota hesaplanıyor...
+        Yaya rotası hesaplanıyor...
       </div>
     );
   }
@@ -59,6 +59,7 @@ export function RouteComparisonCard() {
   const { quantum_route: q, classical_shortest_route: c, comparison: cmp, target_safe_point: sp, solver } = route;
   const qViolations = q.blacklist_violations ?? q.risk_violations ?? 0;
   const cViolations = c.blacklist_violations ?? c.risk_violations ?? 0;
+  const liveRoute = solver.name === "osrm";
 
   return (
     <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-3">
@@ -109,13 +110,13 @@ export function RouteComparisonCard() {
           }`}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-bold text-emerald-400">Kuantum Güvenli</span>
+            <span className="text-[11px] font-bold text-emerald-400">{liveRoute ? "Kara listeden kaçınan" : "Önerilen rota"}</span>
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
           </div>
-          <div className="text-lg font-bold text-white tabular-nums">
+          {q.safety_score !== null && <div className="text-lg font-bold text-white tabular-nums">
             {q.safety_score}
             <span className="text-xs font-normal text-slate-400"> /100</span>
-          </div>
+          </div>}
           <div className="text-xs text-slate-300 mt-1 tabular-nums">
             {Math.round(q.distance_m)} m · {q.eta_min} dk
           </div>
@@ -138,10 +139,10 @@ export function RouteComparisonCard() {
             <span className="text-[11px] font-bold text-red-400">Klasik En Kısa</span>
             <span className="w-3.5 h-0 border-t-2 border-dashed border-red-500" />
           </div>
-          <div className="text-lg font-bold text-white tabular-nums">
+          {c.safety_score !== null && <div className="text-lg font-bold text-white tabular-nums">
             {c.safety_score}
             <span className="text-xs font-normal text-slate-400"> /100</span>
-          </div>
+          </div>}
           <div className="text-xs text-slate-300 mt-1 tabular-nums">
             {Math.round(c.distance_m)} m · {c.eta_min} dk
           </div>
@@ -173,7 +174,7 @@ export function RouteComparisonCard() {
       {alternatives.length > 1 && (
         <div className="pt-2 border-t border-slate-800 space-y-1.5">
           <div className="text-[11px] font-semibold text-slate-400">
-            Ulaşılması En Kolay Güvenli Rota Önerileri ({alternatives.length})
+            Yakındaki açık noktalar ({alternatives.length})
           </div>
           <div className="space-y-1.5">
             {alternatives.map((alt, idx) => {
@@ -198,9 +199,9 @@ export function RouteComparisonCard() {
                       {TYPE_LABEL[alt.point.type]} · ~{alt.distance_m} m · {alt.eta_min} dk
                     </div>
                   </div>
-                  <span className="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">
+                  {!liveRoute && <span className="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">
                     {alt.point.area_safety_score}/100
-                  </span>
+                  </span>}
                 </button>
               );
             })}
@@ -211,14 +212,14 @@ export function RouteComparisonCard() {
       {/* Fark özeti + çözücü bilgisi */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800 text-[11px] text-slate-400">
         <span>
-          Güvenlik kazancı:{" "}
+          {cmp.safety_gain !== null && <>Güvenlik kazancı:{" "}
           <strong className="text-emerald-400">
             {cmp.safety_gain >= 0 ? `+${cmp.safety_gain}` : cmp.safety_gain} puan
-          </strong>{" "}
-          (ek +{Math.round(cmp.extra_distance_m)} m / %{cmp.extra_distance_pct})
+          </strong>{" "}</>}
+          Mesafe farkı {Math.round(cmp.extra_distance_m)} m (%{cmp.extra_distance_pct})
         </span>
         <span className="font-mono text-[10px] text-slate-500">
-          {solver.fallback_used
+          {liveRoute ? "OSRM yaya rotası" : solver.fallback_used
             ? `yedek: ${solver.fallback_used}`
             : `${solver.name.toUpperCase()} · ${solver.num_qubits}q · ${solver.seconds}s`}
         </span>

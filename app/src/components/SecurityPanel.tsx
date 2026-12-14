@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useAppStore, type PanelTab } from "../store/useAppStore";
 import { SafetyMap } from "./SafetyMap";
 import { RouteComparisonCard } from "./RouteComparisonCard";
@@ -22,18 +21,8 @@ export function SecurityPanel() {
   const activeEvent = useAppStore((s) => s.activeEvent);
   const triggerLoading = useAppStore((s) => s.triggerLoading);
   const triggerSilentAlarm = useAppStore((s) => s.triggerSilentAlarm);
-  const pushLiveLocation = useAppStore((s) => s.pushLiveLocation);
   const openArrivalModal = useAppStore((s) => s.openArrivalModal);
 
-  // Aktif alarmda sözleşmedeki location_update_interval_s aralığıyla canlı konum gönder
-  useEffect(() => {
-    if (!activeEvent) return;
-    const ms = Math.max(5, activeEvent.location_update_interval_s || 15) * 1000;
-    const id = window.setInterval(() => {
-      void pushLiveLocation();
-    }, ms);
-    return () => window.clearInterval(id);
-  }, [activeEvent, pushLiveLocation]);
   const lastUiBanner = useAppStore((s) => s.lastUiBanner);
   const clearBanner = useAppStore((s) => s.clearBanner);
   const setPickZoneMode = useAppStore((s) => s.setPickZoneMode);
@@ -126,7 +115,7 @@ export function SecurityPanel() {
                 Eve Vardım / Güvendeyim
               </button>
               <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-[11px] text-slate-300">
-                <span className="truncate">Canlı takip aktif ({activeEvent.notified_contacts} kişi)</span>
+                <span className="truncate">Canlı takip bağlantısı hazır</span>
                 <a
                   href={activeEvent.live_location_url}
                   target="_blank"
