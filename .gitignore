@@ -68,3 +68,8 @@ data/private/
 data/**/*.osm.pbf
 *.sqlite
 *.db
+
+# --- SQLite (yerel veritabanı) ---
+*.db
+*.sqlite
+*.sqlite3
