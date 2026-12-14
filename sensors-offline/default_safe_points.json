@@ -1,0 +1,7 @@
+[
+  {"id": "poi_001", "name": "Bahariye Demo Gece Marketi", "type": "market", "lat": 40.98712, "lng": 29.02985, "is_24_7": true},
+  {"id": "poi_002", "name": "Moda Demo Nöbetçi Eczanesi", "type": "eczane", "lat": 40.98285, "lng": 29.02572, "is_24_7": false},
+  {"id": "poi_003", "name": "Kadıköy Demo Polis Merkezi", "type": "karakol", "lat": 40.99015, "lng": 29.02748, "is_24_7": true},
+  {"id": "poi_004", "name": "Söğütlüçeşme Demo Akaryakıt", "type": "petrol", "lat": 40.99215, "lng": 29.03582, "is_24_7": true},
+  {"id": "poi_005", "name": "Kadıköy Demo Acil Servis", "type": "hospital", "lat": 40.99372, "lng": 29.03165, "is_24_7": true}
+]
