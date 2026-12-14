@@ -8,8 +8,26 @@ import time
 
 from cryptography.fernet import Fernet
 
-JWT_SECRET = os.getenv("VARDIM_JWT_SECRET", "dev-only-secret-change-me").encode()
-MASTER_KEY = os.getenv("VARDIM_MASTER_KEY", "dev-only-master-key").encode()
+# Development defaults keep the hackathon demo usable. Production MUST be configured.
+# The gate is intentionally at import time so a weak deployment cannot start.
+IS_PRODUCTION = os.getenv("VARDIM_ENV", "development").strip().lower() == "production"
+_DEV_JWT = "dev-only-secret-change-me"
+_DEV_MASTER = "dev-only-master-key"
+
+def _secret(name: str, dev_value: str) -> bytes:
+    value = os.getenv(name, dev_value)
+    if IS_PRODUCTION and (
+        value == dev_value or len(value.encode("utf-8")) < 32
+        or len(set(value)) < 12
+    ):
+        raise RuntimeError(f"{name} must be set to a strong, unique secret in production")
+    return value.encode("utf-8")
+
+JWT_SECRET = _secret("VARDIM_JWT_SECRET", _DEV_JWT)
+MASTER_KEY = _secret("VARDIM_MASTER_KEY", _DEV_MASTER)
+
+if IS_PRODUCTION and os.getenv("VARDIM_DEV_AUTH", "0") != "0":
+    raise RuntimeError("VARDIM_DEV_AUTH must be 0 in production")
 
 
 def _b64(b: bytes) -> str:
