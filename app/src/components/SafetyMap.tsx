@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Circle, CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { LatLngExpression } from "leaflet";
 import { useAppStore } from "../store/useAppStore";
 import { mockAdmin } from "../api/mock/server";
 import { buildSampleDistrict, nodeIdFromPoi, toLatLon } from "../api/mock/cityGraph";
 import { getGoogleMapsKey, loadGoogleMaps } from "../lib/googleMaps";
+import { isInPilotDistrict } from "../lib/liveGeo";
 import { GoogleSafetyMap, type MapInteractionMode } from "./GoogleSafetyMap";
 import type { BlacklistItem, LatLon, Route, SafePointType } from "../api/types";
 
@@ -18,12 +19,16 @@ function routeToLatLons(r?: Route | null): LatLon[] {
   return [];
 }
 
-const TYPE_META: Record<SafePointType, { label: string; color: string }> = {
-  karakol: { label: "Karakol", color: "#3b82f6" },
-  petrol: { label: "7/24 Petrol", color: "#f59e0b" },
-  eczane: { label: "Nöbetçi Eczane", color: "#ec4899" },
-  market: { label: "Market", color: "#8b5cf6" },
+const TYPE_META: Record<SafePointType, { label: string; color: string; icon: string }> = {
+  karakol: { label: "Karakol", color: "#3b82f6", icon: "🛡️" },
+  petrol: { label: "7/24 Petrol", color: "#f59e0b", icon: "⛽" },
+  eczane: { label: "Nöbetçi Eczane", color: "#ec4899", icon: "💊" },
+  market: { label: "Market", color: "#8b5cf6", icon: "🛒" },
 };
+
+function shortName(name: string): string {
+  return name.length > 20 ? `${name.slice(0, 19)}…` : name;
+}
 
 const QUICK_RADII = [50, 100, 150] as const;
 
@@ -55,19 +60,27 @@ function LeafletClickHandler({
   return null;
 }
 
-function FitToRoute({ points }: { points: LatLngExpression[] }) {
+function FitToRoute({ points, center }: { points: LatLngExpression[]; center: LatLon }) {
   const map = useMap();
-  const key = points.map((p) => (Array.isArray(p) ? p.join(",") : "")).join("|");
+  const first = points[0];
+  const last = points[points.length - 1];
+  const sig = `${center.lat.toFixed(5)},${center.lon.toFixed(5)}|${points.length}|${
+    Array.isArray(first) ? first.join(",") : ""
+  }|${Array.isArray(last) ? last.join(",") : ""}`;
   useEffect(() => {
     if (points.length >= 2) {
-      map.fitBounds(points as [number, number][], { padding: [36, 36], maxZoom: 16 });
+      map.fitBounds(points as [number, number][], { padding: [44, 44], maxZoom: 16 });
+    } else {
+      map.setView([center.lat, center.lon], 15);
     }
-  }, [key, map]);
+  }, [sig, map]);
   return null;
 }
 
 export function SafetyMap() {
   const userLocation = useAppStore((s) => s.userLocation);
+  const gpsStatus = useAppStore((s) => s.gpsStatus);
+  const nearbySafePoints = useAppStore((s) => s.nearbySafePoints);
   const setUserLocation = useAppStore((s) => s.setUserLocation);
   const demoHour = useAppStore((s) => s.demoHour);
   const setDemoHour = useAppStore((s) => s.setDemoHour);
@@ -85,11 +98,9 @@ export function SafetyMap() {
 
   const [moveMode, setMoveMode] = useState(false);
   const [quickRadius, setQuickRadius] = useState<number>(100);
-  const [pendingPoint, setPendingPoint] = useState<LatLon | null>(null);
-  const [zoneLabel, setZoneLabel] = useState("Kaçınma bölgesi");
   const [forceLocalMap, setForceLocalMap] = useState(false);
 
-  // Google Maps API yükleme durumu (anahtar + internet varsa Google Maps, yoksa otomatik Leaflet)
+  // Google Maps API yükleme durumu (anahtar + internet varsa Google Maps, yoksa otomatik OpenStreetMap/Leaflet)
   const [gmaps, setGmaps] = useState<any>(null);
   const [gmapsError, setGmapsError] = useState<string | null>(null);
   const apiKey = getGoogleMapsKey();
@@ -121,6 +132,7 @@ export function SafetyMap() {
 
   const mapMode: MapInteractionMode = pickZoneMode ? "risk" : moveMode ? "move" : "idle";
   const isNight = demoHour >= 21 || demoHour < 6;
+  const inPilot = isInPilotDistrict(userLocation);
 
   const isoForHour = useMemo(() => {
     const d = new Date();
@@ -128,8 +140,11 @@ export function SafetyMap() {
     return d.toISOString();
   }, [demoHour]);
 
-  const catalog = useMemo(() => mockAdmin.safePointCatalog(isoForHour), [isoForHour]);
-  const streets = useMemo(() => mockAdmin.streets(isoForHour), [isoForHour]);
+  const pilotBusinesses = useMemo(
+    () => (inPilot ? mockAdmin.safePointCatalog(isoForHour).businesses : []),
+    [inPilot, isoForHour],
+  );
+  const pilotStreets = useMemo(() => (inPilot ? mockAdmin.streets(isoForHour) : []), [inPilot, isoForHour]);
 
   const blockedPoiIds = useMemo(
     () => new Set(blacklist.filter((b) => b.kind === "business").map((b) => (b.kind === "business" ? b.poi_id : ""))),
@@ -162,16 +177,18 @@ export function SafetyMap() {
     const next = !pickZoneMode;
     setPickZoneMode(next);
     if (next) setMoveMode(false);
-    else setPendingPoint(null);
   };
 
   const handleToggleMoveMode = () => {
     const next = !moveMode;
     setMoveMode(next);
-    if (next) {
-      setPickZoneMode(false);
-      setPendingPoint(null);
-    }
+    if (next) setPickZoneMode(false);
+  };
+
+  /** Tek dokunuşla Riskli Alan ekle — ekstra onay formu olmadan anında kırmızı çember + rota yenileme. */
+  const handleInstantRiskZone = (lat: number, lon: number) => {
+    const idx = blacklist.filter((b) => b.kind === "area").length + 1;
+    void blockArea(lat, lon, `Riskli Alan #${idx}`, quickRadius);
   };
 
   const handleMoveUser = (lat: number, lon: number) => {
@@ -179,18 +196,11 @@ export function SafetyMap() {
     setMoveMode(false);
   };
 
-  const handleConfirmZone = async () => {
-    if (!pendingPoint) return;
-    await blockArea(pendingPoint.lat, pendingPoint.lon, zoneLabel.trim() || "Yasak bölge", quickRadius);
-    setPendingPoint(null);
-    setZoneLabel("Kaçınma bölgesi");
-  };
-
   const usingGoogle = Boolean(gmaps && !forceLocalMap);
 
   return (
     <div className="space-y-2">
-      {/* Birleşik Harita Araç Çubuğu (Fatma'nın harita kontrolleri + Kara Liste uyumu) */}
+      {/* Birleşik Harita Araç Çubuğu */}
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex items-center gap-1">
           <button
@@ -239,7 +249,6 @@ export function SafetyMap() {
             type="button"
             onClick={() => setDemoHour(isNight ? 14 : 23)}
             className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:text-white cursor-pointer"
-            title="Gece / Gündüz saatini değiştir"
           >
             {isNight ? "Gece 23:00" : "Gündüz 14:00"}
           </button>
@@ -251,21 +260,29 @@ export function SafetyMap() {
                 ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
                 : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
             }`}
-            title={
-              apiKey
-                ? "Google Maps ve Yerel Harita (Leaflet) arasında geçiş yap"
-                : "Google Maps API anahtarını Ayarlar'dan ekle"
-            }
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${usingGoogle ? "bg-emerald-400" : "bg-slate-500"}`} />
-            {usingGoogle ? "Google Maps" : "Yerel Harita"}
+            <span className={`w-1.5 h-1.5 rounded-full ${usingGoogle ? "bg-emerald-400" : "bg-sky-400"}`} />
+            {usingGoogle ? "Google Maps" : "OSM Harita"}
           </button>
         </div>
       </div>
 
+      {/* Otomatik GPS durum bilgisi */}
+      <div className="flex items-center justify-between text-[11px] text-slate-400 px-0.5">
+        <span>
+          {gpsStatus === "locating"
+            ? "Gerçek konumun algılanıyor..."
+            : gpsStatus === "gps"
+              ? `GPS aktif (${userLocation.lat.toFixed(4)}, ${userLocation.lon.toFixed(4)}) · En güvenli nokta otomatik seçildi`
+              : gpsStatus === "manual"
+                ? `Seçili konum (${userLocation.lat.toFixed(4)}, ${userLocation.lon.toFixed(4)})`
+                : "Konum izni bekleniyor · Yedek konum gösteriliyor"}
+        </span>
+      </div>
+
       {gmapsError && !forceLocalMap && (
         <div className="rounded-xl bg-amber-950/50 border border-amber-800/60 px-3 py-1.5 text-[11px] text-amber-200 flex items-center justify-between gap-2">
-          <span>Google Maps yüklenemedi ({gmapsError}) · Yerel harita aktif.</span>
+          <span>Google Maps yüklenemedi ({gmapsError}) · OSM harita aktif.</span>
           <button
             type="button"
             onClick={() => setActiveTab("settings")}
@@ -288,19 +305,18 @@ export function SafetyMap() {
           >
             <span>
               {mapMode === "risk"
-                ? `Haritada kaçınmak istediğin noktaya dokun (${quickRadius} m)`
-                : "Yeni başlangıç konumunu seçmek için haritaya dokun"}
+                ? `Haritada herhangi bir yere dokun → anında ${quickRadius} m riskli alan eklenir`
+                : "Yeni konumunu seçmek için haritaya dokun"}
             </span>
             <button
               type="button"
               onClick={() => {
                 setPickZoneMode(false);
                 setMoveMode(false);
-                setPendingPoint(null);
               }}
               className="ml-2 px-2 py-1 rounded-lg bg-slate-900/80 text-white font-medium cursor-pointer"
             >
-              İptal
+              Bitti
             </button>
           </div>
         )}
@@ -309,19 +325,19 @@ export function SafetyMap() {
         <div className="absolute bottom-3 left-3 z-[400] bg-slate-950/90 backdrop-blur border border-slate-800 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200 flex flex-wrap gap-x-3 gap-y-1 pointer-events-none">
           <span className="flex items-center gap-1.5">
             <span className="inline-block w-4 h-1 rounded bg-emerald-500" />
-            Kuantum Güvenli
+            Güvenli Rota
           </span>
           <span className="flex items-center gap-1.5">
             <span className="inline-block w-4 h-0 border-t-2 border-dashed border-red-500" />
-            Klasik En Kısa
+            En Kısa Yol
           </span>
           <span className="flex items-center gap-1.5">
             <span className="inline-block w-2.5 h-2.5 rounded-full bg-red-500/40 border border-red-500" />
-            Kara Liste
+            Riskli Alan
           </span>
         </div>
 
-        {/* ÇİFT KATMAN: Google Maps (çevrimiçi + anahtar varsa) veya Leaflet (çevrimdışı / yerel) */}
+        {/* ÇİFT KATMAN: Google Maps (anahtar + internet varsa) veya ücretsiz OpenStreetMap (Leaflet) */}
         {usingGoogle ? (
           <GoogleSafetyMap
             gmaps={gmaps}
@@ -332,12 +348,12 @@ export function SafetyMap() {
             classicalPath={classicalPts}
             showQuantum={showQuantum}
             showClassical={showClassical}
-            safePoints={catalog.safePoints}
-            businesses={catalog.businesses}
+            safePoints={nearbySafePoints}
+            businesses={pilotBusinesses}
             targetPoiId={route?.target_safe_point.id}
             blacklist={resolvedBlacklist}
             blockedPoiIds={blockedPoiIds}
-            onPickRiskPoint={(lat, lon) => setPendingPoint({ lat, lon })}
+            onPickRiskPoint={handleInstantRiskZone}
             onMoveUser={handleMoveUser}
             onSelectTarget={(id) => setSelectedTargetPoiId(id)}
             onBlockBusiness={(id, name) => void blockBusiness(id, name, quickRadius)}
@@ -348,7 +364,7 @@ export function SafetyMap() {
             center={[userLocation.lat, userLocation.lon]}
             zoom={15}
             className="w-full h-full"
-            zoomControl={false}
+            zoomControl={true}
           >
             <TileLayer
               url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -356,17 +372,18 @@ export function SafetyMap() {
               className={isNight ? "osm-dark-tiles" : ""}
             />
 
-            <FitToRoute points={fitPoints} />
+            <FitToRoute points={fitPoints} center={userLocation} />
             <LeafletClickHandler
               mode={mapMode}
-              onPickRisk={(lat, lon) => setPendingPoint({ lat, lon })}
+              onPickRisk={handleInstantRiskZone}
               onMoveUser={handleMoveUser}
             />
 
-            {/* Semt sokak ağı */}
-            {streets.map((s, idx) => (
+            {/* Pilot sokak ağı (yalnızca pilot bölgedeyken) */}
+            {pilotStreets.map((s, idx) => (
               <Polyline
                 key={idx}
+                interactive={false}
                 positions={[
                   [s.from.lat, s.from.lon],
                   [s.to.lat, s.to.lon],
@@ -379,7 +396,7 @@ export function SafetyMap() {
               />
             ))}
 
-            {/* Kişisel Kara Liste Yasak Bölgeleri */}
+            {/* Kişisel Kara Liste / Riskli Alan Çemberleri */}
             {resolvedBlacklist.map(({ item, center }) => (
               <Circle
                 key={item.id}
@@ -396,7 +413,7 @@ export function SafetyMap() {
                 <Popup>
                   <div className="text-xs space-y-1.5 min-w-[160px]">
                     <div className="font-semibold text-red-400">
-                      Yasak Bölge · {item.label || (item.kind === "business" ? item.poi_id : "Alan")}
+                      Riskli Alan · {item.label || (item.kind === "business" ? item.poi_id : "Alan")}
                     </div>
                     <div className="text-slate-300">Kaçınma yarıçapı: {item.radius_m} m</div>
                     <button
@@ -404,24 +421,26 @@ export function SafetyMap() {
                       onClick={() => void unblockItem(item.id)}
                       className="w-full mt-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium cursor-pointer"
                     >
-                      Engeli Kaldır
+                      Riskli Alanı Kaldır
                     </button>
                   </div>
                 </Popup>
               </Circle>
             ))}
 
-            {/* Klasik En Kısa Yol — Kırmızı Kesikli */}
+            {/* Klasik En Kısa Yol — Kırmızı Kesikli (interactive=false: risk modunda tıklamayı yutmaz) */}
             {showClassical && classicalLine.length >= 2 && (
               <Polyline
+                interactive={false}
                 positions={classicalLine}
                 pathOptions={{ color: "#ef4444", weight: 4, dashArray: "8 8", opacity: 0.9 }}
               />
             )}
 
-            {/* Kuantum En Güvenli Rota — Yeşil Kalın */}
+            {/* Güvenli Rota — Yeşil Kalın */}
             {showQuantum && quantumLine.length >= 2 && (
               <Polyline
+                interactive={false}
                 positions={quantumLine}
                 pathOptions={{ color: "#10b981", weight: 6, opacity: 0.95 }}
               />
@@ -433,6 +452,9 @@ export function SafetyMap() {
               radius={9}
               pathOptions={{ color: "#ffffff", fillColor: "#0ea5e9", fillOpacity: 1, weight: 3 }}
             >
+              <Tooltip permanent direction="bottom" offset={[0, 8]} className="map-poi-label">
+                📍 Konumun
+              </Tooltip>
               <Popup>
                 <div className="text-xs">
                   <div className="font-semibold text-sky-400">Mevcut Konumun</div>
@@ -443,8 +465,8 @@ export function SafetyMap() {
               </Popup>
             </CircleMarker>
 
-            {/* Güvenli Noktalar */}
-            {catalog.safePoints.map((sp) => {
+            {/* Çevrendeki Gerçek Güvenli Noktalar — tek dokunuşla anında oraya yönlen (Riskli Alan modunda engelle) */}
+            {nearbySafePoints.map((sp) => {
               const meta = TYPE_META[sp.type];
               const isTarget = route?.target_safe_point.id === sp.id;
               const isBlocked = blockedPoiIds.has(sp.id);
@@ -459,48 +481,33 @@ export function SafetyMap() {
                     fillOpacity: 0.95,
                     weight: isTarget ? 3 : 2,
                   }}
+                  eventHandlers={{
+                    click: (e) => {
+                      e.originalEvent.stopPropagation();
+                      if (mapMode === "risk") {
+                        if (!isBlocked) void blockBusiness(sp.id, sp.name, quickRadius);
+                      } else if (mapMode === "move") {
+                        handleMoveUser(sp.lat, sp.lon);
+                      } else if (sp.open_now && !isBlocked) {
+                        setSelectedTargetPoiId(sp.id);
+                      }
+                    },
+                  }}
                 >
-                  <Popup>
-                    <div className="text-xs space-y-2 min-w-[180px]">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="font-semibold text-white">{sp.name}</div>
-                          <div className="text-slate-400">
-                            {meta.label} · {sp.open_now ? (sp.open_24_7 ? "7/24 Açık" : "Şu an açık") : "Kapalı"}
-                          </div>
-                        </div>
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold shrink-0">
-                          {sp.area_safety_score}/100
-                        </span>
-                      </div>
-                      <div className="flex gap-1.5">
-                        {sp.open_now && !isBlocked && (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedTargetPoiId(sp.id)}
-                            className="flex-1 py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer"
-                          >
-                            Hedef Seç
-                          </button>
-                        )}
-                        {!isBlocked && (
-                          <button
-                            type="button"
-                            onClick={() => void blockBusiness(sp.id, sp.name, quickRadius)}
-                            className="flex-1 py-1.5 px-2 rounded-lg bg-red-600/90 hover:bg-red-500 text-white font-medium cursor-pointer"
-                          >
-                            Engelle / Kaçın
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </Popup>
+                  <Tooltip
+                    permanent
+                    direction="top"
+                    offset={[0, -8]}
+                    className={`map-poi-label${isTarget ? " is-target" : ""}`}
+                  >
+                    {meta.icon} {shortName(sp.name)}
+                  </Tooltip>
                 </CircleMarker>
               );
             })}
 
-            {/* Diğer İşletmeler (ör. Kafe X) */}
-            {catalog.businesses.map((biz) => {
+            {/* Pilot işletmeler (yalnızca pilot bölgedeyken) */}
+            {pilotBusinesses.map((biz) => {
               const isBlocked = blockedPoiIds.has(biz.id);
               return (
                 <CircleMarker
@@ -533,53 +540,6 @@ export function SafetyMap() {
               );
             })}
           </MapContainer>
-        )}
-
-        {/* Haritadan yeni yasak bölge onay kartı */}
-        {pendingPoint && (
-          <div className="absolute inset-x-3 bottom-3 z-[600] bg-slate-900/95 border border-red-500/50 rounded-2xl p-3.5 shadow-2xl space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-red-300">Yeni Kaçınma Bölgesi Ekle</span>
-              <span className="text-[10px] text-slate-400">
-                {pendingPoint.lat.toFixed(4)}, {pendingPoint.lon.toFixed(4)}
-              </span>
-            </div>
-            <input
-              type="text"
-              value={zoneLabel}
-              onChange={(e) => setZoneLabel(e.target.value)}
-              placeholder="Örn. Failin evinin sokağı"
-              className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-red-400"
-            />
-            <div className="flex items-center justify-between text-xs text-slate-300">
-              <span>Yarıçap: {quickRadius} m</span>
-              <input
-                type="range"
-                min={30}
-                max={250}
-                step={10}
-                value={quickRadius}
-                onChange={(e) => setQuickRadius(Number(e.target.value))}
-                className="w-40 accent-red-500"
-              />
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingPoint(null)}
-                className="flex-1 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-medium cursor-pointer"
-              >
-                Vazgeç
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleConfirmZone()}
-                className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold cursor-pointer"
-              >
-                Bölgeyi Engelle
-              </button>
-            </div>
-          </div>
         )}
       </div>
     </div>

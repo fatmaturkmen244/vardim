@@ -1,9 +1,22 @@
+import { useMemo } from "react";
 import { useAppStore } from "../store/useAppStore";
+import { rankSafeAlternatives } from "../lib/liveGeo";
+import type { SafePointType } from "../api/types";
+
+const TYPE_LABEL: Record<SafePointType, string> = {
+  petrol: "7/24 Petrol",
+  market: "Market",
+  eczane: "Eczane",
+  karakol: "Karakol",
+};
 
 export function RouteComparisonCard() {
   const route = useAppStore((s) => s.route);
   const routeLoading = useAppStore((s) => s.routeLoading);
   const routeError = useAppStore((s) => s.routeError);
+  const userLocation = useAppStore((s) => s.userLocation);
+  const nearbySafePoints = useAppStore((s) => s.nearbySafePoints);
+  const blacklist = useAppStore((s) => s.blacklist);
   const showClassical = useAppStore((s) => s.showClassical);
   const showQuantum = useAppStore((s) => s.showQuantum);
   const toggleShowClassical = useAppStore((s) => s.toggleShowClassical);
@@ -11,6 +24,11 @@ export function RouteComparisonCard() {
   const refreshRoute = useAppStore((s) => s.refreshRoute);
   const selectedTargetPoiId = useAppStore((s) => s.selectedTargetPoiId);
   const setSelectedTargetPoiId = useAppStore((s) => s.setSelectedTargetPoiId);
+
+  const alternatives = useMemo(
+    () => rankSafeAlternatives(userLocation, nearbySafePoints, blacklist, 3),
+    [userLocation, nearbySafePoints, blacklist],
+  );
 
   if (routeLoading && !route) {
     return (
@@ -138,6 +156,57 @@ export function RouteComparisonCard() {
           </div>
         </button>
       </div>
+
+      {/* Yol Güzergahı (cadde / sokak adımları) */}
+      {q.names && q.names.length >= 2 && (
+        <div className="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 space-y-1">
+          <div className="text-[10px] uppercase tracking-wider font-semibold text-emerald-400">
+            Yol Güzergahı
+          </div>
+          <div className="text-xs text-slate-200 leading-relaxed">
+            {q.names.join(" → ")}
+          </div>
+        </div>
+      )}
+
+      {/* Ulaşılması en kolay ve en güvenli alternatif öneriler (En iyi 3) */}
+      {alternatives.length > 1 && (
+        <div className="pt-2 border-t border-slate-800 space-y-1.5">
+          <div className="text-[11px] font-semibold text-slate-400">
+            Ulaşılması En Kolay Güvenli Rota Önerileri ({alternatives.length})
+          </div>
+          <div className="space-y-1.5">
+            {alternatives.map((alt, idx) => {
+              const active = sp.id === alt.point.id;
+              return (
+                <button
+                  key={alt.point.id}
+                  type="button"
+                  onClick={() => setSelectedTargetPoiId(alt.point.id)}
+                  className={`w-full text-left flex items-center justify-between gap-2 rounded-xl px-3 py-2 border transition cursor-pointer ${
+                    active
+                      ? "bg-emerald-500/15 border-emerald-500/60 text-white"
+                      : "bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-700"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate flex items-center gap-1.5">
+                      <span className="text-[10px] font-mono text-emerald-400">#{idx + 1}</span>
+                      <span className="truncate">{alt.point.name}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      {TYPE_LABEL[alt.point.type]} · ~{alt.distance_m} m · {alt.eta_min} dk
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">
+                    {alt.point.area_safety_score}/100
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Fark özeti + çözücü bilgisi */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800 text-[11px] text-slate-400">

@@ -62,9 +62,12 @@ export function GoogleSafetyMap(props: GoogleSafetyMapProps) {
     const map = new gm.Map(el, {
       center: { lat: props.userLocation.lat, lng: props.userLocation.lon },
       zoom: 15,
-      disableDefaultUI: true,
+      disableDefaultUI: false,
+      streetViewControl: false,
+      mapTypeControl: false,
+      fullscreenControl: false,
       zoomControl: true,
-      clickableIcons: false,
+      clickableIcons: true,
       styles: props.isNight ? DARK_MAP_STYLE : [],
     });
     mapRef.current = map;
@@ -147,12 +150,13 @@ export function GoogleSafetyMap(props: GoogleSafetyMapProps) {
       });
     }
 
-    // 2) Klasik En Kısa Yol — Kırmızı Kesikli
+    // 2) Klasik En Kısa Yol — Kırmızı Kesikli (risk/move modunda tıklamayı yutmaz)
     if (props.showClassical && props.classicalPath.length >= 2) {
       add(
         new gm.Polyline({
           map,
           path: props.classicalPath.map((p) => ({ lat: p.lat, lng: p.lon })),
+          clickable: false,
           strokeOpacity: 0,
           icons: [
             {
@@ -172,6 +176,7 @@ export function GoogleSafetyMap(props: GoogleSafetyMapProps) {
         new gm.Polyline({
           map,
           path: props.quantumPath.map((p) => ({ lat: p.lat, lng: p.lon })),
+          clickable: false,
           strokeColor: "#10b981",
           strokeOpacity: 0.95,
           strokeWeight: 6,
@@ -220,42 +225,14 @@ export function GoogleSafetyMap(props: GoogleSafetyMapProps) {
         }),
       );
       marker.addListener("click", () => {
-        const div = document.createElement("div");
-        div.style.cssText = "color:#0f172a;font-size:12px;min-width:170px;";
-        div.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px;">
-          <b>${sp.name}</b>
-          <span style="padding:2px 6px;border-radius:6px;background:#d1fae5;color:#065f46;font-weight:700;">${sp.area_safety_score}/100</span>
-        </div>
-        <div style="color:#475569;margin-bottom:8px;">${meta.label} · ${
-          sp.open_now ? (sp.open_24_7 ? "7/24 Açık" : "Şu an açık") : "Kapalı"
-        }</div>`;
-        const row = document.createElement("div");
-        row.style.cssText = "display:flex;gap:6px;";
-        if (sp.open_now && !isBlocked) {
-          const b1 = document.createElement("button");
-          b1.textContent = "Hedef Seç";
-          b1.style.cssText =
-            "flex:1;padding:6px 8px;border:0;border-radius:8px;background:#059669;color:#fff;font-weight:600;cursor:pointer;";
-          b1.onclick = () => {
-            infoWinRef.current?.close();
-            propsRef.current.onSelectTarget(sp.id);
-          };
-          row.appendChild(b1);
+        const p = propsRef.current;
+        if (p.mapMode === "risk") {
+          if (!isBlocked) p.onBlockBusiness(sp.id, sp.name);
+        } else if (p.mapMode === "move") {
+          p.onMoveUser(sp.lat, sp.lon);
+        } else if (sp.open_now && !isBlocked) {
+          p.onSelectTarget(sp.id);
         }
-        if (!isBlocked) {
-          const b2 = document.createElement("button");
-          b2.textContent = "Engelle";
-          b2.style.cssText =
-            "flex:1;padding:6px 8px;border:0;border-radius:8px;background:#dc2626;color:#fff;font-weight:600;cursor:pointer;";
-          b2.onclick = () => {
-            infoWinRef.current?.close();
-            propsRef.current.onBlockBusiness(sp.id, sp.name);
-          };
-          row.appendChild(b2);
-        }
-        div.appendChild(row);
-        infoWinRef.current.setContent(div);
-        infoWinRef.current.open(map, marker);
       });
     }
 
