@@ -94,6 +94,29 @@ class Store:
             c.execute(f"DELETE FROM {tbl}")
         c.commit()
 
+    def has_active_emergency(self, uid: str) -> bool:
+        """Prevent accidental deletion while live tracking or escalation is ongoing."""
+        row = self.conn().execute(
+            "SELECT 1 FROM events WHERE uid = ? AND status IN "
+            "('active', 'escalated_duress', 'escalated_bad_pin') LIMIT 1", (uid,)
+        ).fetchone()
+        return row is not None
+
+    def delete_user_data(self, uid: str) -> None:
+        """Erase this account's records in one transaction.
+
+        Does not claim to erase external SMS/push deliveries or prior backups.
+        Caller must confirm no active emergency first.
+        """
+        if self.has_active_emergency(uid):
+            raise ValueError("Cannot erase while an emergency is active")
+        c = self.conn()
+        with c:
+            c.execute("DELETE FROM sent_log WHERE event_id IN "
+                      "(SELECT eid FROM events WHERE uid = ?)", (uid,))
+            for table in ("events", "contacts", "blacklists", "idempotency", "users"):
+                c.execute(f"DELETE FROM {table} WHERE uid = ?", (uid,))
+
     # --- users & contacts ---
     @staticmethod
     def _encrypt(uid: str, value: str | None) -> str | None:
