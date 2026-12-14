@@ -3,6 +3,8 @@ Kara liste öğeleri şifreli BLOB olarak saklanır; PIN'ler yalnızca scrypt ha
 import json
 import os
 import sqlite3
+
+import security
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -93,26 +95,43 @@ class Store:
         c.commit()
 
     # --- users & contacts ---
+    @staticmethod
+    def _encrypt(uid: str, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return "enc:v1:" + security.user_fernet(uid).encrypt(value.encode("utf-8")).decode("ascii")
+
+    @staticmethod
+    def _decrypt(uid: str, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if value.startswith("enc:v1:"):
+            return security.user_fernet(uid).decrypt(value[7:].encode("ascii")).decode("utf-8")
+        # Legacy demo records must not silently bypass encryption in production.
+        if security.IS_PRODUCTION:
+            raise ValueError("Legacy plaintext personal data found; migrate it offline first")
+        return value
+
     def ensure_user(self, uid: str, default_phone: Optional[str] = None) -> None:
         c = self.conn()
         cur = c.execute("SELECT 1 FROM users WHERE uid = ?", (uid,))
         if cur.fetchone() is None:
             c.execute("INSERT INTO users (uid, pin, duress_pin) VALUES (?, NULL, NULL)", (uid,))
             if default_phone:
-                c.execute("INSERT INTO contacts (uid, name, phone) VALUES (?, ?, ?)", (uid, "Demo kişi", default_phone))
+                c.execute("INSERT INTO contacts (uid, name, phone) VALUES (?, ?, ?)", (uid, self._encrypt(uid, "Demo kişi"), self._encrypt(uid, default_phone)))
             c.commit()
 
     def get_user(self, uid: str) -> dict:
         c = self.conn()
         row = c.execute("SELECT pin, duress_pin FROM users WHERE uid = ?", (uid,)).fetchone()
-        contacts = [dict(r) for r in c.execute("SELECT name, phone FROM contacts WHERE uid = ? ORDER BY id", (uid,))]
+        contacts = [{"name": self._decrypt(uid, r["name"]), "phone": self._decrypt(uid, r["phone"])} for r in c.execute("SELECT name, phone FROM contacts WHERE uid = ? ORDER BY id", (uid,))]
         return {"pin": row["pin"] if row else None,
                 "duress_pin": row["duress_pin"] if row else None,
                 "contacts": contacts}
 
     def add_contact(self, uid: str, name: str, phone: str) -> None:
         c = self.conn()
-        c.execute("INSERT INTO contacts (uid, name, phone) VALUES (?, ?, ?)", (uid, name, phone))
+        c.execute("INSERT INTO contacts (uid, name, phone) VALUES (?, ?, ?)", (uid, self._encrypt(uid, name), self._encrypt(uid, phone)))
         c.commit()
 
     def set_pins(self, uid: str, pin_hash: str, duress_hash: str) -> None:
@@ -148,22 +167,21 @@ class Store:
 
     def get_idem(self, uid: str, ikey: str) -> Optional[dict]:
         row = self.conn().execute("SELECT resp_json FROM idempotency WHERE uid = ? AND ikey = ?", (uid, ikey)).fetchone()
-        return json.loads(row["resp_json"]) if row else None
+        return json.loads(self._decrypt(uid, row["resp_json"])) if row else None
 
     def save_idem(self, uid: str, ikey: str, resp: dict) -> None:
         c = self.conn()
         c.execute("INSERT OR REPLACE INTO idempotency (uid, ikey, resp_json) VALUES (?, ?, ?)",
-                  (uid, ikey, json.dumps(resp)))
+                  (uid, ikey, self._encrypt(uid, json.dumps(resp))))
         c.commit()
 
     # --- events ---
-    @staticmethod
-    def _row_to_event(r: sqlite3.Row) -> dict:
-        return {"id": r["eid"], "user": r["uid"], "status": r["status"], "token": r["token"],
-                "token_exp": r["token_exp"], "loc": json.loads(r["loc_json"]) if r["loc_json"] else None,
-                "address_text": r["address_text"], "battery": r["battery"], "target_id": r["target_id"],
+    def _row_to_event(self, r: sqlite3.Row) -> dict:
+        return {"id": r["eid"], "user": r["uid"], "status": r["status"], "token": self._decrypt(r["uid"], r["token"]),
+                "token_exp": r["token_exp"], "loc": json.loads(self._decrypt(r["uid"], r["loc_json"])) if r["loc_json"] else None,
+                "address_text": self._decrypt(r["uid"], r["address_text"]), "battery": r["battery"], "target_id": r["target_id"],
                 "target_name": r["target_name"], "expected_by": datetime.fromisoformat(r["expected_by"]),
-                "escalated": bool(r["escalated"]), "live_url": r["live_url"], "bad_pins": r["bad_pins"]}
+                "escalated": bool(r["escalated"]), "live_url": self._decrypt(r["uid"], r["live_url"]), "bad_pins": r["bad_pins"]}
 
     def save_event(self, ev: dict) -> None:
         c = self.conn()
@@ -171,11 +189,11 @@ class Store:
             (eid, uid, status, token, token_exp, loc_json, address_text, battery,
              target_id, target_name, expected_by, escalated, live_url, bad_pins)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (ev["id"], ev["user"], ev["status"], ev["token"], ev["token_exp"],
-             json.dumps(ev["loc"]) if ev["loc"] is not None else None,
-             ev["address_text"], ev["battery"], ev["target_id"], ev["target_name"],
+            (ev["id"], ev["user"], ev["status"], self._encrypt(ev["user"], ev["token"]), ev["token_exp"],
+             self._encrypt(ev["user"], json.dumps(ev["loc"]) if ev["loc"] is not None else None),
+             self._encrypt(ev["user"], ev["address_text"]), ev["battery"], ev["target_id"], ev["target_name"],
              ev["expected_by"].isoformat(timespec="seconds"), int(ev["escalated"]),
-             ev["live_url"], ev["bad_pins"]))
+             self._encrypt(ev["user"], ev["live_url"]), ev["bad_pins"]))
         c.commit()
 
     def get_event(self, eid: str) -> Optional[dict]:
