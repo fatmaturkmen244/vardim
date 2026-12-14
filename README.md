@@ -14,21 +14,24 @@ Klasik navigasyon en kısa yolu önerir. Tehlike anında ise en kısa yol çoğu
 |---|---|---|
 | Kuantum güvenli rota | Qiskit ile QUBO modeli + QAOA (Aer simülatörü). Klasik Dijkstra en kısa yolla karşılaştırmalı çıktı. | `quantum-routing/` |
 | Kişisel Kara Liste | İşletme ya da bölge + yarıçap. İçinden geçen tüm sokaklar QUBO'da yüksek cezayla yasaklanır, ihlal = 0. | `quantum-routing/`, `backend/` |
-| Gizli Arayüz | Uygulama Hesap Makinesi olarak görünür; gizli bir dizi gerçek arayüzü açar. | `app/` |
-| Tetikleyiciler | Sesli komut ve güç tuşu (ör. 3 kez hızlı basma). | `sensors-offline/` |
-| Sahte arama | Tehlikeli bir anda gerçekçi gelen arama ekranı. | `app/` |
-| Sessiz alarm | Canlı konum + pil seviyesi + hedef güvenli nokta güvenilir kişilere gider. | `backend/`, `app/` |
+| Gizli Arayüz | Hesap makinesi kamuflajı Ayarlar'dan açılıp kapanır; varsayılan olarak kapalıdır. Gizli giriş demo akışıdır. | `app/` |
+| Tetikleyiciler | İsteğe bağlı sesli anahtar kelimeler, üç hızlı F9/Power tuş olayı ve 5 sn yanlış alarm iptali. Fiziksel güç tuşu tüm cihazlarda desteklenmez. | `sensors-offline/` |
+| Sahte arama | Üç sahte arama senaryosu ve ses metadatası hazırlanmıştır; MP3'ler repoya yüklenmemiştir, cihaz oynatma doğrulaması bekler. | `app/` |
+| Sessiz alarm | Mock ve bağlı backend üzerinden alarm akışı; mock/console sağlayıcı gerçek SMS göndermez. Gerçek bildirim için sunucu yapılandırması gerekir. | `backend/`, `app/` |
 | Konum yedeği | Konum kapalıysa Ev Wi-Fi eşlemesi ya da son bilinen konum. | `sensors-offline/` |
-| Offline önbellek | Semt grafı, açık noktalar ve son güvenli rotalar cihazda. Bağlantı gelince bekleyen alarmlar gönderilir. | `sensors-offline/` |
+| Offline önbellek | Yerel rota/harita önbelleği ve referans alarm kuyruğu; bağlantı yokken mesaj teslim edilmiş sayılmaz. | `sensors-offline/` |
 | Varış onayı + duress PIN | Güvenli alana varış onayı. Baskı altındaki PIN normal görünür ama alarmı sessizce yükseltir. | `app/`, `backend/` |
+
+| Çalışma anında backend seçimi | Ayarlar'dan Mock veya Canlı Backend, sunucu URL'si, sağlık kontrolü ve güvenilir kişi ekleme. | `app/src/components/SettingsPanel.tsx` |
+| Android / iOS | React/Vite uygulamasının Capacitor 9 ile mobil kabuğu ve platform geliştirme projeleri. | `app/MOBILE.md` |
 
 ## Mimari
 
 ```
 ┌──────────────────────────┐        ┌──────────────────────────────┐
-│ app/ (mobil istemci)     │  REST  │ backend/ (FastAPI)           │
-│ Hesap Makinesi kamuflajı │◄──────►│ /api/route/optimize          │
-│ Harita, kara liste, PIN  │        │ /api/emergency/*             │
+│ app/ (React/Capacitor)   │  REST  │ backend/ (FastAPI)           │
+│ İsteğe bağlı kamuflaj    │◄──────►│ /api/route/optimize          │
+│ Harita, PIN, Ayarlar     │        │ /api/emergency/*             │
 └──────────┬───────────────┘        │ /api/blacklist               │
            │                        └──────────────┬───────────────┘
 ┌──────────▼───────────────┐                       │ import
@@ -46,10 +49,10 @@ Tüm ekipler arasındaki tek sözleşme: **[`docs/api-contract.md`](docs/api-con
 ```
 .
 ├── quantum-routing/   # Qiskit QUBO/QAOA rota motoru, testler, benchmark
-├── app/               # Mobil istemci
-├── backend/           # REST API, bildirimler, şifreli kara liste
+├── app/               # React/Vite + Capacitor Android/iOS
+├── backend/           # REST API, bildirim, SQLite (entegrasyon durumu dala bağlı)
 ├── sensors-offline/   # Tetikleyiciler, konum yedeği, offline önbellek
-├── data/              # Sentetik örnek veri (ham/kişisel veri .gitignore'da)
+├── data/              # Sentetik demo + açık pilot yol ve harita verisi
 ├── assets/            # Logo, ikonlar, sunum görselleri
 └── docs/              # API sözleşmesi ve tasarım notları
 ```
@@ -90,6 +93,32 @@ Pilot veriyi OpenStreetMap'ten yenilemek için: `python run_demo.py --osm`. Çev
 
 Backend olmadan çalışan sürüm: `app/web/standalone.html` dosyasını tarayıcıda aç. Rota motoru tarayıcıda çalışır, QAOA yoktur.
 
+## Mobil istemci ve cihaz bağlantısı
+
+`app/` React, TypeScript, Vite ve Capacitor ile geliştirilmiştir. Önce mock modunda çalıştırın:
+
+```bash
+cd app
+npm install
+npm run dev       # http://localhost:5173
+npm test
+npm run build
+npm run android   # Android Studio / SDK gerekir
+npm run ios       # macOS / Xcode gerekir
+```
+
+Gerçek telefon kurulumu ve API seçenekleri: [app/MOBILE.md](app/MOBILE.md) ve [app/README.md](app/README.md). **Mobil proje dosyalarının varlığı yayımlanmış veya test edilmiş APK anlamına gelmez.**
+
+### Ayarlar ve tetikleyiciler
+
+- **Kamuflaj:** `Ayarlar` içinden isteğe bağlı etkinleşir; **varsayılan kapalı**. Etkinken demo `112=` veya `=` uzun basma ile güvenlik paneline geçilebilir. Bu diziler **resmî 112 çağrısı değildir**.
+- **Demo PIN'leri:** normal `1234`, zorlayıcı (duress) `9999`; bunlar yalnızca test içindir, gerçek kullanıcıya uygun varsayılanlar değildir.
+- **Acil tetikleme:** Sesli anahtar kelime algılama kullanıcı tarafından açılıp kapatılır. Üç hızlı `F9` veya `Power` tuş olayı ile deneme ve **5 saniyelik yanlış alarm iptali** bulunur; gerçek donanım güç tuşuna erişim tüm cihazlarda garanti edilmez.
+- **Sunucu bağlantısı:** `Ayarlar → Sunucu Bağlantısı` içinde `Mock` veya `Canlı Backend (HTTP)` seçilir; `http://192.168.x.x:8000/api` örneği yerel geliştirme içindir. `/api/health` ile bağlantı denenir ve E.164 biçiminde güvenilir SMS kişisi eklenebilir. **Üretimde HTTPS ve gerçek kimlik doğrulama gerekir.**
+- **Bildirim sınırı:** Mock mod ve varsayılan `SMS_PROVIDER=console` gerçek kişiye SMS göndermez. Testlerde gerçek 112/KADES araması ya da üçüncü kişi bildirimi yapılmamalıdır.
+
+`python run_demo.py` rota/harita demosudur; ayrıca geliştirilen backend servisinin kurulumu için [backend/README.md](backend/README.md) izlenir.
+
 ## Hızlı başlangıç (quantum-routing)
 
 ```bash
@@ -99,6 +128,13 @@ pip install -r requirements.txt
 pytest -q                 # kara liste ihlali = 0 testleri (QAOA testi dahil)
 python benchmark.py       # results/benchmark.md üretir
 ```
+
+## Geliştirme durumu (14 Aralık 2026)
+
+- **Ana dal:** Harita ve Google Maps/Places entegrasyonu, yerel veri yedeği, React/Capacitor kabuğu, isteğe bağlı hesap makinesi, sesli/F9 tetikleme ve 5 sn iptal, çalışma anında backend URL ayarı ve güvenilir kişi ekleme ekranı.
+- **Ayrı dal:** `feat/backend-offline` üzerinde SQLite/acil bildirim geliştirmeleri ve [PR #9](https://github.com/fatmaturkmen244/vardim/pull/9) güvenlik düzenlemeleri. PR #9 backend geliştirme dalına birleştirilmiş olsa da bunun `main` ile aynı şey olmadığı unutulmamalıdır.
+- **Açık PR'lar:** Android APK işi [#14](https://github.com/fatmaturkmen244/vardim/pull/14), README/KVKK belgelemesi [#15](https://github.com/fatmaturkmen244/vardim/pull/15). Açık PR tamamlanmış entegrasyon sayılmaz.
+- **Pilot:** Kadıköy/Moda sokak/veri örnekleri, aydınlatma ve kalabalık vekil skorları kullanılır. Gerçek çalışma saati ve güvenlik garantisi verilmez.
 
 ## Git akışı
 
@@ -111,7 +147,7 @@ python benchmark.py       # results/benchmark.md üretir
 Bu maddeler Vardım'ın **tasarım ve güvenlik hedefleridir**; tüm modüllerde üretim ortamında doğrulanmış uygulama iddiası değildir. [KVKK ve veri gizliliği durum tablosu](docs/KVKK.md) hangi kontrollerin kodda mevcut olduğunu, hangilerinin geliştirme dalında kaldığını ve açık riskleri açıklar.
 
 - **Veri minimizasyonu ve loglar:** Kara liste, açık PIN ve hassas konum geçmişi sunucu loglarına yazılmamalıdır. Erişim/hata logları ile dış sağlayıcı kayıtları için denetim gereklidir.
-- **Şifreli kara liste:** Kullanıcıya özgü anahtarla şifreli saklama hedeflenir. `main` rota demosundaki geçici bellek kaydı, şifreli kalıcı saklama değildir; backend geliştirme dalı ve [PR #9](https://github.com/fatmaturkmen244/vardim/pull/9) ayrı değerlendirilmelidir.
+- **Şifreli kara liste:** Kullanıcıya özgü anahtarla şifreli saklama hedeflenir. `main` rota demosundaki geçici bellek kaydı, şifreli kalıcı saklama değildir; backend geliştirme dalına birleştirilen [PR #9](https://github.com/fatmaturkmen244/vardim/pull/9) teknik düzeltmeleri `main` entegrasyonundan ayrı değerlendirilmelidir.
 - **Normal ve duress PIN:** Ekran/yanıt davranışı ayrıştırılmamalıdır. Zamanlama, ağ, bildirim ve gerçek cihaz davranışı ayrıca doğrulanmalıdır.
 - **Gerçek kişi verisi yok:** `data/sample/` sentetiktir; gerçek PIN, kişi, konum veya kara liste iddiaları GitHub'a eklenmemelidir.
 - **Acil yardım sınırı:** Bu bir hackathon prototipidir; KADES ve 112 ile doğrudan entegrasyon bulunduğu iddia edilmez. Gerçek tehlikede **112**'yi arayın.
