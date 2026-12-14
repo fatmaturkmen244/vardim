@@ -20,6 +20,11 @@
   font-family: inherit;
 }
 
+/* Gece modunda ücretsiz OpenStreetMap karolarını koyu temaya çevir */
+.osm-dark-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(92%) saturate(85%);
+}
+
 .leaflet-popup-content-wrapper {
   background: #0f172a;
   color: #f8fafc;

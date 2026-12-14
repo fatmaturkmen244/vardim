@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { addContact, checkBackendHealth, getApiConfig, setApiConfig, type ApiMode } from "../api/client";
+import { getGoogleMapsKey, setGoogleMapsKey } from "../lib/googleMaps";
 import { DEFAULT_DURESS_PIN, DEFAULT_NORMAL_PIN, useAppStore } from "../store/useAppStore";
 import { TriggerControls } from "./TriggerControls";
 
@@ -28,6 +29,15 @@ export function SettingsPanel() {
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [contactMsg, setContactMsg] = useState<string | null>(null);
+
+  const [gmapsInput, setGmapsInput] = useState(() => getGoogleMapsKey());
+  const [gmapsMsg, setGmapsMsg] = useState<string | null>(null);
+
+  const handleSaveGmapsKey = () => {
+    const saved = setGoogleMapsKey(gmapsInput);
+    setGmapsInput(saved);
+    setGmapsMsg(saved ? "Google Maps anahtarı kaydedildi. Harita sekmesinde etkin." : "Anahtar temizlendi · Yerel harita aktif.");
+  };
 
   const handleSavePin = () => {
     setUnlockPin(pinInput);
@@ -195,6 +205,63 @@ export function SettingsPanel() {
             {contactMsg && <div className="text-[11px] text-sky-300">{contactMsg}</div>}
           </div>
         )}
+      </div>
+
+      {/* Harita Motoru: Google Maps API Anahtarı */}
+      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-white">Harita Motoru (Google Maps API)</h2>
+            <p className="text-[11px] text-slate-400">
+              Anahtar girildiğinde ve internet varken Google Maps açılır; yoksa çevrimdışı Yerel Harita (Leaflet)
+              otomatik devreye girer.
+            </p>
+          </div>
+          <span
+            className={`text-[10px] font-mono px-2 py-0.5 rounded border shrink-0 ${
+              gmapsInput
+                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                : "bg-slate-800 text-slate-300 border-slate-700"
+            }`}
+          >
+            {gmapsInput ? "GOOGLE MAPS" : "YEREL"}
+          </span>
+        </div>
+
+        <div className="flex gap-2">
+          <input
+            type="password"
+            value={gmapsInput}
+            onChange={(e) => setGmapsInput(e.target.value)}
+            placeholder="AIza... (Maps JavaScript API anahtarı)"
+            autoComplete="off"
+            spellCheck={false}
+            className="flex-1 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white font-mono"
+          />
+          <button
+            type="button"
+            onClick={handleSaveGmapsKey}
+            className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
+          >
+            Kaydet
+          </button>
+        </div>
+
+        {gmapsInput && (
+          <button
+            type="button"
+            onClick={() => {
+              setGmapsInput("");
+              setGoogleMapsKey("");
+              setGmapsMsg("Anahtar temizlendi · Yerel harita aktif.");
+            }}
+            className="text-[11px] text-slate-400 hover:text-red-300 underline cursor-pointer"
+          >
+            Anahtarı kaldır (Yerel haritaya dön)
+          </button>
+        )}
+
+        {gmapsMsg && <div className="text-[11px] text-sky-300">{gmapsMsg}</div>}
       </div>
 
       {/* Hesap Makinesi Kamuflajı Kartı */}
