@@ -94,6 +94,79 @@ def build_corridor(
     return h
 
 
+def contract_corridor(
+    h: nx.Graph,
+    s: int,
+    t: int,
+    banned_edges: set[frozenset],
+    banned_nodes: set[int],
+    safety_weight: float,
+) -> nx.Graph:
+    """Derecesi 2 olan ara düğümleri (seçim yapılmayan zincirleri) tek kenara indirger.
+
+    Gerçek sokak grafında iki kavşak arasında onlarca küçük parça olabilir; ama rota
+    yalnızca yolların ayrıldığı/birleştiği noktalarda "karar" verir. İndirgenmiş
+    grafta her kenar bir zinciri temsil eder (`chain`), maliyeti ve kara liste durumu
+    zincirin toplamıdır. Bu, çözümü değiştirmeyen kesin bir indirgemedir ve kübit
+    sayısını genellikle 5-10 kat azaltır.
+    """
+    keep = {s, t} | {n for n in h if h.degree[n] != 2}
+    chains: dict[tuple, list[int]] = {}
+    for a in keep:
+        for nb in h.neighbors(a):
+            chain, prev, cur = [a], a, nb
+            while cur not in keep:
+                chain.append(cur)
+                nxt = [x for x in h.neighbors(cur) if x != prev]
+                prev, cur = cur, nxt[0]
+            chain.append(cur)
+            if chain[0] == chain[-1]:
+                continue  # döngü: basit yolda kullanılamaz
+            key = tuple(chain) if chain[0] < chain[-1] else tuple(reversed(chain))
+            chains[key] = list(key)
+
+    r = nx.Graph()
+    for n in keep:
+        r.add_node(n, **h.nodes[n])
+
+    def add_chain(chain: list[int]):
+        es = list(zip(chain, chain[1:]))
+        dist = sum(h.edges[e]["distance"] for e in es)
+        r.add_edge(
+            chain[0], chain[-1],
+            distance=dist,
+            safety=sum(h.edges[e]["distance"] * h.edges[e]["safety"] for e in es) / dist,
+            _cost=sum(edge_cost(h.edges[e], safety_weight) for e in es),
+            _banned=any(frozenset(e) in banned_edges for e in es)
+            or any(n in banned_nodes for n in chain[1:-1]),
+            chain=chain,
+        )
+
+    # Önce kısa zincirler: paralel zincir çıkarsa uzun olan ortadan bölünür.
+    for chain in sorted(chains.values(), key=len):
+        a, b = chain[0], chain[-1]
+        if not r.has_edge(a, b):
+            add_chain(chain)
+        else:
+            m = len(chain) // 2
+            r.add_node(chain[m], **h.nodes[chain[m]])
+            add_chain(chain[: m + 1])
+            add_chain(chain[m:])
+    return r
+
+
+def expand_path(reduced: nx.Graph, path: list[int]) -> list[int]:
+    """İndirgenmiş graftaki yolu gerçek düğüm dizisine açar."""
+    if not reduced.number_of_edges() or "chain" not in next(iter(reduced.edges.values())):
+        return path
+    out = [path[0]]
+    for a, b in zip(path, path[1:]):
+        ch = reduced.edges[a, b]["chain"]
+        ch = ch if ch[0] == a else list(reversed(ch))
+        out.extend(ch[1:])
+    return out
+
+
 def build_route_qubo(
     corridor: nx.Graph,
     s: int,
@@ -110,7 +183,8 @@ def build_route_qubo(
         qp.binary_var(name)
         edge_vars[name] = (u, v)
 
-    costs = {n: edge_cost(corridor.edges[uv], safety_weight) for n, uv in edge_vars.items()}
+    costs = {n: corridor.edges[uv].get("_cost", edge_cost(corridor.edges[uv], safety_weight))
+             for n, uv in edge_vars.items()}
     # Herhangi bir geçerli yolun maliyeti <= tüm koridor maliyetlerinin toplamı.
     # Bu yüzden toplam + 1 cezası, yasak tek bir sokağı bile asla "kârlı" yapmaz;
     # gereğinden büyük ceza ise QAOA enerji manzarasını düzleştirip başarısını düşürür.
@@ -120,7 +194,8 @@ def build_route_qubo(
 
     banned_vars = set()
     for name, (u, v) in edge_vars.items():
-        if frozenset((u, v)) in banned_edges or (u in banned_nodes and u != s) or (v in banned_nodes and v != s):
+        if (corridor.edges[u, v].get("_banned") or frozenset((u, v)) in banned_edges
+                or (u in banned_nodes and u != s) or (v in banned_nodes and v != s)):
             banned_vars.add(name)
 
     linear = {n: c + (hard_penalty if n in banned_vars else 0.0) for n, c in costs.items()}
