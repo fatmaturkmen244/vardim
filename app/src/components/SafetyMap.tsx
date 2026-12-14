@@ -465,7 +465,7 @@ export function SafetyMap() {
               </Popup>
             </CircleMarker>
 
-            {/* Çevrendeki Gerçek Güvenli Noktalar (Gerçek harita gibi ikon + kalıcı isim etiketi) */}
+            {/* Çevrendeki Gerçek Güvenli Noktalar — tek dokunuşla anında oraya yönlen (Riskli Alan modunda engelle) */}
             {nearbySafePoints.map((sp) => {
               const meta = TYPE_META[sp.type];
               const isTarget = route?.target_safe_point.id === sp.id;
@@ -481,6 +481,18 @@ export function SafetyMap() {
                     fillOpacity: 0.95,
                     weight: isTarget ? 3 : 2,
                   }}
+                  eventHandlers={{
+                    click: (e) => {
+                      e.originalEvent.stopPropagation();
+                      if (mapMode === "risk") {
+                        if (!isBlocked) void blockBusiness(sp.id, sp.name, quickRadius);
+                      } else if (mapMode === "move") {
+                        handleMoveUser(sp.lat, sp.lon);
+                      } else if (sp.open_now && !isBlocked) {
+                        setSelectedTargetPoiId(sp.id);
+                      }
+                    },
+                  }}
                 >
                   <Tooltip
                     permanent
@@ -490,41 +502,6 @@ export function SafetyMap() {
                   >
                     {meta.icon} {shortName(sp.name)}
                   </Tooltip>
-                  <Popup>
-                    <div className="text-xs space-y-2 min-w-[180px]">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="font-semibold text-white">{sp.name}</div>
-                          <div className="text-slate-400">
-                            {meta.label} · {sp.open_now ? (sp.open_24_7 ? "7/24 Açık" : "Şu an açık") : "Kapalı"}
-                          </div>
-                        </div>
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold shrink-0">
-                          {sp.area_safety_score}/100
-                        </span>
-                      </div>
-                      <div className="flex gap-1.5">
-                        {sp.open_now && !isBlocked && !isTarget && (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedTargetPoiId(sp.id)}
-                            className="flex-1 py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer"
-                          >
-                            Buraya Yönlen
-                          </button>
-                        )}
-                        {!isBlocked && (
-                          <button
-                            type="button"
-                            onClick={() => void blockBusiness(sp.id, sp.name, quickRadius)}
-                            className="flex-1 py-1.5 px-2 rounded-lg bg-red-600/90 hover:bg-red-500 text-white font-medium cursor-pointer"
-                          >
-                            Engelle / Kaçın
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </Popup>
                 </CircleMarker>
               );
             })}
