@@ -12,7 +12,7 @@ import networkx as nx
 
 # Kadıköy civarında rastgele bir referans noktası (yalnızca demo amaçlı).
 REF_LAT, REF_LON = 40.9900, 29.0250
-SAFE_POINT_TYPES = {"petrol", "market", "eczane", "karakol"}
+SAFE_POINT_TYPES = {"petrol", "market", "eczane", "karakol", "hastane"}
 
 # id: (ad, x, y, tür, 7/24 açık mı)
 _NODES = {
