@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DEFAULT_DURESS_PIN, DEFAULT_NORMAL_PIN, useAppStore } from "../store/useAppStore";
+import { TriggerControls } from "./TriggerControls";
 
 /**
  * Kullanıcı Ayarları:
@@ -107,6 +108,9 @@ export function SettingsPanel() {
           </div>
         )}
       </div>
+
+      {/* Sesli Anahtar Kelime & Güç Tuşu Tetikleyicileri */}
+      <TriggerControls />
 
       {/* Varış & Baskı PIN Bilgisi */}
       <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
