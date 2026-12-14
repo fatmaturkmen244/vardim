@@ -269,9 +269,52 @@ function interpolateLine(a: LatLon, b: LatLon, steps = 12): LatLon[] {
   return out;
 }
 
+export interface SafeAlternative {
+  point: SafePointWithScore;
+  distance_m: number;
+  eta_min: number;
+  combined_score: number;
+}
+
+/**
+ * Ulaşılması en kolay ve en güvenli açık noktaları (sadece karakola ağırlık vermeden)
+ * mesafe + güvenlik skoru dengesiyle sıralar ve en iyi alternatifleri döndürür.
+ */
+export function rankSafeAlternatives(
+  origin: LatLon,
+  safePoints: SafePointWithScore[],
+  blacklist: BlacklistItem[],
+  limit = 3,
+): SafeAlternative[] {
+  const zones: RiskZone[] = [];
+  const blockedPoiIds = new Set<string>();
+  for (const b of blacklist) {
+    if (b.kind === "area") {
+      zones.push({ lat: b.lat, lon: b.lon, radius_m: b.radius_m });
+    } else {
+      blockedPoiIds.add(b.poi_id);
+      const sp = safePoints.find((p) => p.id === b.poi_id);
+      if (sp) zones.push({ lat: sp.lat, lon: sp.lon, radius_m: b.radius_m });
+    }
+  }
+
+  return safePoints
+    .filter((sp) => sp.open_now && !blockedPoiIds.has(sp.id) && !pointViolatesZones(sp, zones))
+    .map((point) => {
+      const straight = haversineMeters(origin, point);
+      const distance_m = Math.round(straight * 1.18);
+      const eta_min = Number((distance_m / 1.35 / 60).toFixed(1));
+      // Yakınlık + güvenlik dengesi: yakındaki açık petrol/market/eczane uzak karakoldan önde gelir
+      const combined_score = distance_m / 80 - point.area_safety_score * 0.05;
+      return { point, distance_m, eta_min, combined_score };
+    })
+    .sort((a, b) => a.combined_score - b.combined_score)
+    .slice(0, limit);
+}
+
 /**
  * Gerçek GPS konumu için:
- * 1) Otomatik en güvenli açık hedefi seçer (yasak alan içindekileri eler)
+ * 1) Otomatik en kolay & en güvenli açık hedefi seçer (yasak alan içindekileri eler)
  * 2) OSRM ile gerçek sokaklardan Klasik En Kısa Yol + Yasak Alandan Kaçınan Güvenli Rota üretir
  */
 export async function computeLiveRoute(
@@ -293,21 +336,13 @@ export async function computeLiveRoute(
     }
   }
 
-  // Açık ve yasak bölgede olmayan güvenli noktalar
-  const candidates = safePoints.filter(
-    (sp) => sp.open_now && !blockedPoiIds.has(sp.id) && !pointViolatesZones(sp, zones),
-  );
-  if (!candidates.length) {
+  const ranked = rankSafeAlternatives(origin, safePoints, blacklist, 12);
+  if (!ranked.length) {
     throw new Error("Çevrede yasak bölge dışında ulaşılabilir açık güvenli nokta bulunamadı.");
   }
 
-  // Hedef otomatik seçilir (mesafe + güvenlik skoru dengesi)
-  let target =
-    (opts.targetPoiId && candidates.find((c) => c.id === opts.targetPoiId)) ||
-    candidates.reduce((best, sp) => {
-      const scoreOf = (p: SafePointWithScore) => haversineMeters(origin, p) / 100 - p.area_safety_score * 0.12;
-      return scoreOf(sp) < scoreOf(best) ? sp : best;
-    });
+  // Hedef otomatik seçilir (ulaşılması en kolay + en güvenli ilk öneri)
+  const target = (opts.targetPoiId && ranked.find((r) => r.point.id === opts.targetPoiId)?.point) || ranked[0].point;
 
   // 1) Klasik En Kısa Yol (OSRM)
   const osrmClassic = await fetchOsrmFootRoute([origin, target]);
