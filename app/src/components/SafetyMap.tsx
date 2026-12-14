@@ -58,14 +58,18 @@ function LeafletClickHandler({
 
 function FitToRoute({ points, center }: { points: LatLngExpression[]; center: LatLon }) {
   const map = useMap();
-  const key = `${center.lat.toFixed(4)},${center.lon.toFixed(4)}|${points.length}`;
+  const first = points[0];
+  const last = points[points.length - 1];
+  const sig = `${center.lat.toFixed(5)},${center.lon.toFixed(5)}|${points.length}|${
+    Array.isArray(first) ? first.join(",") : ""
+  }|${Array.isArray(last) ? last.join(",") : ""}`;
   useEffect(() => {
     if (points.length >= 2) {
-      map.fitBounds(points as [number, number][], { padding: [36, 36], maxZoom: 16 });
+      map.fitBounds(points as [number, number][], { padding: [44, 44], maxZoom: 16 });
     } else {
       map.setView([center.lat, center.lon], 15);
     }
-  }, [key, map]);
+  }, [sig, map]);
   return null;
 }
 

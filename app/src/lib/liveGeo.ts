@@ -220,26 +220,50 @@ function countPathViolations(polyline: LatLon[], zones: RiskZone[]): { count: nu
   return { count: hitSet.size, firstHit };
 }
 
-async function fetchOsrmFootRoute(waypoints: LatLon[]): Promise<{ polyline: LatLon[]; distance_m: number } | null> {
+async function fetchOsrmFootRoute(
+  waypoints: LatLon[],
+): Promise<{ polyline: LatLon[]; distance_m: number; streetNames: string[] } | null> {
   const coords = waypoints.map((p) => `${p.lon},${p.lat}`).join(";");
-  const url = `https://router.project-osrm.org/route/v1/foot/${coords}?overview=full&geometries=geojson`;
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 6000);
-    const res = await fetch(url, { signal: ctrl.signal });
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const data = await res.json();
-    const r = data?.routes?.[0];
-    if (!r?.geometry?.coordinates?.length) return null;
-    const polyline: LatLon[] = r.geometry.coordinates.map(([lon, lat]: [number, number]) => ({
-      lat: Number(lat.toFixed(6)),
-      lon: Number(lon.toFixed(6)),
-    }));
-    return { polyline, distance_m: Math.round(r.distance) };
-  } catch {
-    return null;
+  const urls = [
+    `https://routing.openstreetmap.de/routed-foot/route/v1/foot/${coords}?overview=full&geometries=geojson&steps=true`,
+    `https://router.project-osrm.org/route/v1/foot/${coords}?overview=full&geometries=geojson&steps=true`,
+  ];
+
+  for (const url of urls) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      const res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const r = data?.routes?.[0];
+      if (!r?.geometry?.coordinates?.length) continue;
+      const rawPoly: LatLon[] = r.geometry.coordinates.map(([lon, lat]: [number, number]) => ({
+        lat: Number(lat.toFixed(6)),
+        lon: Number(lon.toFixed(6)),
+      }));
+      // Çizginin tam kullanıcı konumundan başlayıp tam hedef noktasında bitmesini garantile
+      const start = waypoints[0];
+      const end = waypoints[waypoints.length - 1];
+      const polyline: LatLon[] = [start, ...rawPoly, end];
+
+      // Gerçek cadde/sokak adlarını tekrarsız çıkar
+      const streetNames: string[] = [];
+      for (const leg of r.legs ?? []) {
+        for (const step of leg.steps ?? []) {
+          const name = String(step.name ?? "").trim();
+          if (name && streetNames[streetNames.length - 1] !== name) {
+            streetNames.push(name);
+          }
+        }
+      }
+      return { polyline, distance_m: Math.round(r.distance), streetNames };
+    } catch {
+      /* sonraki rotalama sunucusunu dene */
+    }
   }
+  return null;
 }
 
 /** Yasak çemberin solundan ve sağından dolaşan iki ara nokta üretir. */
@@ -348,11 +372,13 @@ export async function computeLiveRoute(
   const osrmClassic = await fetchOsrmFootRoute([origin, target]);
   const classicPoly = osrmClassic?.polyline ?? interpolateLine(origin, target);
   const classicDist = osrmClassic?.distance_m ?? Math.round(haversineMeters(origin, target) * 1.18);
+  const classicStreets = osrmClassic?.streetNames ?? [];
   const classicCheck = countPathViolations(classicPoly, zones);
 
   // 2) Güvenli Rota: yasak alana giriyorsa çemberin dışından dolaşan OSRM rotası hesapla
   let safePoly = classicPoly;
   let safeDist = classicDist;
+  let safeStreets = classicStreets;
   let safeViolations = classicCheck.count;
 
   if (classicCheck.firstHit) {
@@ -365,10 +391,12 @@ export async function computeLiveRoute(
       altL ?? {
         polyline: [...interpolateLine(origin, wpLeft, 8), ...interpolateLine(wpLeft, target, 8).slice(1)],
         distance_m: Math.round((haversineMeters(origin, wpLeft) + haversineMeters(wpLeft, target)) * 1.15),
+        streetNames: [] as string[],
       },
       altR ?? {
         polyline: [...interpolateLine(origin, wpRight, 8), ...interpolateLine(wpRight, target, 8).slice(1)],
         distance_m: Math.round((haversineMeters(origin, wpRight) + haversineMeters(wpRight, target)) * 1.15),
+        streetNames: [] as string[],
       },
     ];
     options.sort((a, b) => {
@@ -378,6 +406,7 @@ export async function computeLiveRoute(
     });
     safePoly = options[0].polyline;
     safeDist = options[0].distance_m;
+    safeStreets = options[0].streetNames;
     safeViolations = countPathViolations(safePoly, zones).count;
   }
 
@@ -389,7 +418,7 @@ export async function computeLiveRoute(
 
   const qRoute: Route = {
     polyline: safePoly,
-    names: ["Konumun", target.name],
+    names: ["Konumun", ...safeStreets.slice(0, 6), target.name],
     distance_m: r1(safeDist),
     eta_min: r1(safeDist / walkMps / 60),
     safety_score: safeSafety,
@@ -398,7 +427,7 @@ export async function computeLiveRoute(
   };
   const cRoute: Route = {
     polyline: classicPoly,
-    names: ["Konumun", target.name],
+    names: ["Konumun", ...classicStreets.slice(0, 6), target.name],
     distance_m: r1(classicDist),
     eta_min: r1(classicDist / walkMps / 60),
     safety_score: classicSafety,

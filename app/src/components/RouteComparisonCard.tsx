@@ -157,6 +157,18 @@ export function RouteComparisonCard() {
         </button>
       </div>
 
+      {/* Yol Güzergahı (cadde / sokak adımları) */}
+      {q.names && q.names.length >= 2 && (
+        <div className="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 space-y-1">
+          <div className="text-[10px] uppercase tracking-wider font-semibold text-emerald-400">
+            Yol Güzergahı
+          </div>
+          <div className="text-xs text-slate-200 leading-relaxed">
+            {q.names.join(" → ")}
+          </div>
+        </div>
+      )}
+
       {/* Ulaşılması en kolay ve en güvenli alternatif öneriler (En iyi 3) */}
       {alternatives.length > 1 && (
         <div className="pt-2 border-t border-slate-800 space-y-1.5">
