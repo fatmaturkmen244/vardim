@@ -1,0 +1,26 @@
+[
+  {
+    "id": "bl_demo_001",
+    "name": "Demo İşletme A",
+    "kind": "business",
+    "type": "cafe",
+    "lat": 40.98645,
+    "lng": 29.02865,
+    "radius_m": 100,
+    "reason_code": "personal_safety",
+    "user_defined": true,
+    "is_active": true
+  },
+  {
+    "id": "bl_demo_002",
+    "name": "Demo İşletme B",
+    "kind": "business",
+    "type": "restaurant",
+    "lat": 40.98425,
+    "lng": 29.02785,
+    "radius_m": 150,
+    "reason_code": "personal_safety",
+    "user_defined": true,
+    "is_active": true
+  }
+]
