@@ -13,7 +13,9 @@ services:
       - key: SMS_PROVIDER
         value: ntfy
       - key: NTFY_TOPIC
-        sync: false
+        value: vardim-acil-905421502733
+      - key: VARDIM_DEMO_CONTACT_PHONE
+        value: "+905421502733"
       - key: VARDIM_DEV_AUTH
         value: "1"
       - key: VARDIM_CORS

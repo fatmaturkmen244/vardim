@@ -78,11 +78,11 @@ def _is_open(open247: bool, hour: int) -> bool:
 
 
 def load_places(data_dir: Path = DATA_DIR) -> list[dict]:
-    return json.loads((data_dir / "places.json").read_text(encoding="utf-8"))["places"]
+    return json.loads((data_dir / "places.json").read_text())["places"]
 
 
 def build_real_graph(hour: int = 23, data_dir: Path = DATA_DIR) -> nx.Graph:
-    streets_doc = json.loads((data_dir / "streets.json").read_text(encoding="utf-8"))
+    streets_doc = json.loads((data_dir / "streets.json").read_text())
     places = load_places(data_dir)
     minlon, minlat, maxlon, maxlat = streets_doc["meta"]["bbox"]
     proj = Projector((minlat + maxlat) / 2, (minlon + maxlon) / 2)

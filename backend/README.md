@@ -21,14 +21,6 @@ Ortam değişkenleri: `SMS_PROVIDER` (`console` varsayılan = gerçek SMS yok, m
 
 ## Durum (feat/backend-offline)
 - Sözleşme uç noktaları: `route/optimize`, `emergency/trigger|{id}/location|arrived`, `blacklist` (GET/POST/DELETE), `/l/{event_id}?t=`.
-
-### ntfy varış bildirimi
-
-`SMS_PROVIDER=ntfy`, `NTFY_TOPIC` ve varsa özel HTTPS sunucunuzun `NTFY_BASE_URL` değerini sunucuda ayarlayın. Erişim kontrollü konularda `NTFY_ACCESS_TOKEN` değerini Render ortam değişkeni olarak tanımlayın. Güvenilir kişilerin ntfy uygulamasında aynı sunucu ve konuya okuma erişimiyle abone olması gerekir. Bir konuya bir kez yayın yapılır.
-
-Yeni Android kurulumları kendi cihaz oturumunu oluşturur. Ayarlar → Güvenilir Kişiler bölümünde ilk kişi eklenince cihaz için benzersiz bir ntfy konusu oluşturulur. Ekrandaki bağlantıyı yalnızca seçtiğiniz kişilerle paylaşın. Telefon numarası ntfy aboneliğini kendiliğinden başlatmaz. Ortak demo hesabındaki eski kişiler, yeni cihaz oturumuna taşınmaz. Yeni cihaz konusu ayarlanmışsa uyarılar ortak demo konusuna gönderilmez.
-
-Normal PIN ile varış onayı verildiğinde “Eve vardım, güvendeyim” mesajı sunucudaki SQLite kuyruğuna kaydedilir. ntfy geçici ağ hatası, HTTP 429 veya 5xx döndürürse işçi üç kez daha dener ve varsa `Retry-After` değerine uyar. SQLite kuyruğunun yeniden dağıtımlarda korunması için `VARDIM_DB_PATH` kalıcı bir diskte olmalıdır. Ücretsiz Render örneğinde yerel dosya sistemi yeniden dağıtımda silinebilir. Daha önce telefon numarasından türetilen demo konusunu kullanıyorsanız yeni bir konuya geçin.
 - Sözleşme dışı yardımcılar: `POST /api/auth/dev-token` (demo), `POST /api/contacts`, `PUT /api/users/me/pins`.
 - `route/optimize`: `qroute.optimize_route` varsa onu çağırır; yoksa kara listeden arındırılmış en yakın nokta yedeği (`fallback_used: classical_safe_dijkstra`).
 - Kara liste kullanıcı anahtarıyla şifreli (Fernet); duress/normal/hatalı PIN yanıtı aynı.

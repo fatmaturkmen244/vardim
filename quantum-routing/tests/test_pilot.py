@@ -23,7 +23,7 @@ def g():
 
 def test_cache_files_exist_and_are_geojson():
     for name in ("walk_edges.geojson", "safe_points.geojson", "activity.geojson"):
-        doc = json.loads((PILOT_DIR / name).read_text(encoding="utf-8"))
+        doc = json.loads((PILOT_DIR / name).read_text())
         assert doc["type"] == "FeatureCollection" and doc["features"]
     meta = json.loads((PILOT_DIR / "meta.json").read_text())
     assert meta["source"] in {"osm", "overture"} and meta["radius_m"] == 800

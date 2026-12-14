@@ -13,18 +13,8 @@ let marker = null;
 async function tick() {
   try {
     const r = await fetch(location.href, {headers: {Accept: 'application/json'}});
-    if (!r.ok) {
-      marker?.remove(); marker = null;
-      bar.textContent = 'Bağlantı geçersiz veya süresi doldu.';
-      return;
-    }
+    if (!r.ok) { bar.textContent = 'Bağlantı geçersiz veya süresi doldu.'; return; }
     const d = await r.json();
-    if (d.status === 'closed_safe' || d.status === 'cancelled') {
-      marker?.remove(); marker = null;
-      map.setView([41.0, 29.0], 12);
-      bar.textContent = d.status === 'closed_safe' ? 'Varış onaylandı.' : 'Alarm iptal edildi.';
-      return;
-    }
     const loc = d.location;
     if (loc) {
       const ll = [loc.lat, loc.lon];
