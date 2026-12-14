@@ -1,0 +1,6 @@
+networkx>=3.2
+numpy>=1.26
+qiskit>=2.0
+qiskit-aer>=0.17
+qiskit-optimization>=0.7
+pytest>=8.0
