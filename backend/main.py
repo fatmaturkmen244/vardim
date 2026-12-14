@@ -196,9 +196,17 @@ class PinsReq(BaseModel):
 
 # ---- uygulama ----
 async def _loop():
+    """Monitor overdue alarms and purge old closed events once daily."""
+    last_cleanup = 0.0
     while True:
         await asyncio.sleep(1)
         await check_escalations()
+        if time.monotonic() - last_cleanup >= 86400 or last_cleanup == 0:
+            retention_days = int(os.getenv("VARDIM_CLOSED_EVENT_RETENTION_DAYS", "30"))
+            if retention_days < 1 or retention_days > 365:
+                raise RuntimeError("VARDIM_CLOSED_EVENT_RETENTION_DAYS must be 1..365")
+            store.prune_closed_events(now_dt() - timedelta(days=retention_days))
+            last_cleanup = time.monotonic()
 
 
 @asynccontextmanager
