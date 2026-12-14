@@ -2,15 +2,12 @@ import { useAppStore, type PanelTab } from "../store/useAppStore";
 import { SafetyMap } from "./SafetyMap";
 import { RouteComparisonCard } from "./RouteComparisonCard";
 import { BlacklistManager } from "./BlacklistManager";
-import { FakeCallSetup } from "./FakeCallSetup";
 import { DemoInspector } from "./DemoInspector";
 import { ArrivalPinModal } from "./ArrivalPinModal";
-import { FakeCallOverlay } from "./FakeCallOverlay";
 
 const TABS: { id: PanelTab; label: string }[] = [
   { id: "map", label: "Harita" },
   { id: "blacklist", label: "Kara Liste" },
-  { id: "fakecall", label: "Sahte Arama" },
   { id: "demo", label: "Demo" },
 ];
 
@@ -26,7 +23,6 @@ export function SecurityPanel() {
   const clearBanner = useAppStore((s) => s.clearBanner);
   const setPickZoneMode = useAppStore((s) => s.setPickZoneMode);
   const pickZoneMode = useAppStore((s) => s.pickZoneMode);
-  const startFakeCall = useAppStore((s) => s.startFakeCall);
 
   return (
     <div className="min-h-dvh w-full bg-slate-950 text-slate-100 flex flex-col">
@@ -69,13 +65,13 @@ export function SecurityPanel() {
       {/* Ana içerik */}
       <main className="flex-1 w-full max-w-lg mx-auto px-4 py-3 pb-24 space-y-3">
         {/* Hızlı Acil Aksiyon Şeridi */}
-        <div className="grid grid-cols-2 gap-2">
+        <div>
           {!activeEvent ? (
             <button
               type="button"
               onClick={() => void triggerSilentAlarm("hidden_ui")}
               disabled={triggerLoading}
-              className="py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-60 text-white text-xs font-bold shadow cursor-pointer transition"
+              className="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-60 text-white text-sm font-bold shadow cursor-pointer transition"
             >
               {triggerLoading ? "Gönderiliyor..." : "Sessiz Alarm Gönder"}
             </button>
@@ -83,19 +79,11 @@ export function SecurityPanel() {
             <button
               type="button"
               onClick={openArrivalModal}
-              className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow cursor-pointer transition"
+              className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow cursor-pointer transition"
             >
               Eve Vardım / Güvendeyim
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={() => startFakeCall()}
-            className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold cursor-pointer transition"
-          >
-            Hızlı Sahte Arama
-          </button>
         </div>
 
         {/* Sekme içerikleri */}
@@ -129,13 +117,12 @@ export function SecurityPanel() {
         )}
 
         {activeTab === "blacklist" && <BlacklistManager />}
-        {activeTab === "fakecall" && <FakeCallSetup />}
         {activeTab === "demo" && <DemoInspector />}
       </main>
 
       {/* Alt gezinme çubuğu */}
       <nav className="fixed bottom-0 inset-x-0 z-[700] bg-slate-950/95 backdrop-blur border-t border-slate-800 px-2 py-2">
-        <div className="max-w-lg mx-auto grid grid-cols-4 gap-1">
+        <div className="max-w-lg mx-auto grid grid-cols-3 gap-1">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -153,9 +140,8 @@ export function SecurityPanel() {
         </div>
       </nav>
 
-      {/* Modallar ve Tam Ekran Katmanlar */}
+      {/* Varış & Duress PIN Modalı */}
       <ArrivalPinModal />
-      <FakeCallOverlay />
     </div>
   );
 }

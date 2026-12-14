@@ -13,7 +13,7 @@ import { hashPin } from "../lib/hash";
 import { isoLocal } from "../lib/time";
 
 export type ScreenMode = "calculator" | "panel";
-export type PanelTab = "map" | "blacklist" | "fakecall" | "demo";
+export type PanelTab = "map" | "blacklist" | "demo";
 
 const USER_SALT = "usr_demo_01";
 const UNLOCK_KEY = "calc_u_pin";
@@ -52,11 +52,6 @@ interface AppState {
   arrivalModalOpen: boolean;
   lastUiBanner: string | null;
 
-  // Sahte arama
-  fakeCallActive: boolean;
-  fakeCallerName: string;
-  fakeCallerSubtitle: string;
-
   // Eylemler
   initApp: () => Promise<void>;
   unlockPanel: () => void;
@@ -81,10 +76,6 @@ interface AppState {
   closeArrivalModal: () => void;
   submitArrivalPin: (pin: string, status: "arrived" | "cancelled") => Promise<{ ok: boolean; message: string }>;
   clearBanner: () => void;
-
-  startFakeCall: (name?: string, subtitle?: string) => void;
-  endFakeCall: () => void;
-  setFakeCaller: (name: string, subtitle: string) => void;
 }
 
 function demoIsoTime(hour: number): string {
@@ -132,10 +123,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   arrivalModalOpen: false,
   lastUiBanner: null,
 
-  fakeCallActive: false,
-  fakeCallerName: "Abim",
-  fakeCallerSubtitle: "Cep Telefonu",
-
   async initApp() {
     if (!mockAdmin.hasPins()) {
       const [normalHash, duressHash] = await Promise.all([
@@ -156,7 +143,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   hideToCalculator() {
-    set({ screen: "calculator", fakeCallActive: false, pickZoneMode: false, arrivalModalOpen: false });
+    set({ screen: "calculator", pickZoneMode: false, arrivalModalOpen: false });
   },
 
   setActiveTab(tab) {
@@ -313,21 +300,5 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   clearBanner() {
     set({ lastUiBanner: null });
-  },
-
-  startFakeCall(name, subtitle) {
-    set((s) => ({
-      fakeCallActive: true,
-      fakeCallerName: name ?? s.fakeCallerName,
-      fakeCallerSubtitle: subtitle ?? s.fakeCallerSubtitle,
-    }));
-  },
-
-  endFakeCall() {
-    set({ fakeCallActive: false });
-  },
-
-  setFakeCaller(name, subtitle) {
-    set({ fakeCallerName: name, fakeCallerSubtitle: subtitle });
   },
 }));
