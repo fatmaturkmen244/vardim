@@ -2,6 +2,7 @@
 Kara liste öğeleri şifreli BLOB olarak saklanır; PIN'ler yalnızca scrypt hash'idir."""
 import json
 import os
+import secrets
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -20,6 +21,10 @@ CREATE TABLE IF NOT EXISTS contacts (
     uid TEXT NOT NULL,
     name TEXT NOT NULL,
     phone TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notification_channels (
+    uid TEXT PRIMARY KEY,
+    topic TEXT NOT NULL UNIQUE
 );
 CREATE TABLE IF NOT EXISTS blacklists (
     uid TEXT NOT NULL,
@@ -59,6 +64,21 @@ CREATE TABLE IF NOT EXISTS sent_log (
     subject TEXT NOT NULL,
     status TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS arrival_notifications (
+    event_id TEXT NOT NULL REFERENCES events(eid),
+    kind TEXT NOT NULL,
+    due REAL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (event_id, kind)
+);
+CREATE TRIGGER IF NOT EXISTS queue_arrival_notification
+AFTER UPDATE OF status ON events
+WHEN OLD.status = 'active' AND NEW.status IN
+    ('closed_safe', 'cancelled', 'escalated_duress', 'escalated_bad_pin')
+BEGIN
+    INSERT INTO arrival_notifications (event_id, kind, due)
+    VALUES (NEW.eid, NEW.status, unixepoch());
+END;
 """
 
 
@@ -88,7 +108,8 @@ class Store:
 
     def clear_all(self) -> None:
         c = self.conn()
-        for tbl in ("users", "contacts", "blacklists", "events", "idempotency", "route_targets", "sent_log"):
+        for tbl in ("users", "contacts", "notification_channels", "blacklists", "arrival_notifications", "events",
+                    "idempotency", "route_targets", "sent_log"):
             c.execute(f"DELETE FROM {tbl}")
         c.commit()
 
@@ -97,8 +118,8 @@ class Store:
         c = self.conn()
         cur = c.execute("SELECT 1 FROM users WHERE uid = ?", (uid,))
         if cur.fetchone() is None:
-            c.execute("INSERT INTO users (uid, pin, duress_pin) VALUES (?, NULL, NULL)", (uid,))
-            if default_phone:
+            added = c.execute("INSERT OR IGNORE INTO users (uid, pin, duress_pin) VALUES (?, NULL, NULL)", (uid,)).rowcount
+            if default_phone and added:
                 c.execute("INSERT INTO contacts (uid, name, phone) VALUES (?, ?, ?)", (uid, "Demo kişi", default_phone))
             c.commit()
 
@@ -110,14 +131,34 @@ class Store:
                 "duress_pin": row["duress_pin"] if row else None,
                 "contacts": contacts}
 
-    def add_contact(self, uid: str, name: str, phone: str) -> None:
+    def add_contact(self, uid: str, name: str, phone: str) -> bool:
         c = self.conn()
-        c.execute("INSERT INTO contacts (uid, name, phone) VALUES (?, ?, ?)", (uid, name, phone))
+        result = c.execute(
+            """INSERT INTO contacts (uid, name, phone)
+               SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM contacts WHERE uid=? AND phone=?)""",
+            (uid, name, phone, uid, phone),
+        ).rowcount
         c.commit()
+        return result == 1
 
-    def set_pins(self, uid: str, pin_hash: str, duress_hash: str) -> None:
+    def get_topic(self, uid: str) -> Optional[str]:
+        row = self.conn().execute("SELECT topic FROM notification_channels WHERE uid=?", (uid,)).fetchone()
+        return row["topic"] if row else None
+
+    def ensure_topic(self, uid: str) -> str:
         c = self.conn()
-        c.execute("UPDATE users SET pin = ?, duress_pin = ? WHERE uid = ?", (pin_hash, duress_hash, uid))
+        c.execute("INSERT OR IGNORE INTO notification_channels (uid, topic) VALUES (?, ?)",
+                  (uid, "vardim-" + secrets.token_hex(18)))
+        c.commit()
+        return self.get_topic(uid)
+
+    def set_pins(self, uid: str, pin_hash: str, duress_hash: str, initialize_only: bool = False) -> None:
+        c = self.conn()
+        c.execute(
+            """UPDATE users SET pin = ?, duress_pin = ?
+               WHERE uid = ? AND (NOT ? OR (pin IS NULL AND duress_pin IS NULL))""",
+            (pin_hash, duress_hash, uid, initialize_only),
+        )
         c.commit()
 
     # --- blacklists (encrypted BLOBs) ---
@@ -181,6 +222,58 @@ class Store:
     def get_event(self, eid: str) -> Optional[dict]:
         row = self.conn().execute("SELECT * FROM events WHERE eid = ?", (eid,)).fetchone()
         return self._row_to_event(row) if row else None
+
+    def record_arrival(self, eid: str, status: str, bad_pins: int, previous_bad_pins: int) -> bool:
+        c = self.conn()
+        updated = c.execute(
+            """UPDATE events SET status = ?, bad_pins = ?
+               WHERE eid = ? AND status = 'active' AND bad_pins = ?""",
+            (status, bad_pins, eid, previous_bad_pins),
+        ).rowcount
+        c.commit()
+        return updated == 1
+
+    def update_event_location(self, eid: str, loc: dict, battery: Optional[int], now: float) -> bool:
+        c = self.conn()
+        updated = c.execute(
+            """UPDATE events SET loc_json = ?, battery = COALESCE(?, battery)
+               WHERE eid = ? AND token_exp > ?
+               AND status IN ('active', 'escalated_duress', 'escalated_bad_pin')""",
+            (json.dumps(loc), battery, eid, now),
+        ).rowcount
+        c.commit()
+        return updated == 1
+
+    def mark_escalated(self, eid: str) -> bool:
+        c = self.conn()
+        updated = c.execute(
+            "UPDATE events SET escalated = 1 WHERE eid = ? AND status = 'active' AND escalated = 0",
+            (eid,),
+        ).rowcount
+        c.commit()
+        return updated == 1
+
+    def claim_arrival_notification(self, now: float) -> Optional[dict]:
+        c = self.conn()
+        row = c.execute(
+            """UPDATE arrival_notifications SET due = ?
+               WHERE (event_id, kind) = (
+                   SELECT event_id, kind FROM arrival_notifications WHERE due <= ?
+                   ORDER BY due, event_id LIMIT 1
+               ) RETURNING event_id, kind, attempts""",
+            (now + 120, now),
+        ).fetchone()
+        c.commit()
+        return dict(row) if row else None
+
+    def finish_arrival_notification(self, job: dict, retry_at: Optional[float]) -> None:
+        c = self.conn()
+        c.execute(
+            """UPDATE arrival_notifications SET due = ?, attempts = attempts + 1
+               WHERE event_id = ? AND kind = ?""",
+            (retry_at, job["event_id"], job["kind"]),
+        )
+        c.commit()
 
     def active_unescalated_events(self) -> list[dict]:
         rows = self.conn().execute("SELECT * FROM events WHERE status = 'active' AND escalated = 0").fetchall()

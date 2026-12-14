@@ -360,7 +360,8 @@ async function emergencyArrived(req: EmergencyArrivedRequest): Promise<Transport
     log("alert", `ACİL: baskı altında onay (duress PIN) — ${ev.id}. Canlı konum paylaşımı DEVAM ediyor.`);
   } else {
     ev.status = req.status === "cancelled" ? "cancelled" : "closed_safe";
-    log("notify", `${ev.id}: kullanıcı ${req.status === "cancelled" ? "yanlış alarm bildirdi" : "güvende"} → "Güvende" bildirimi gönderildi.`);
+    const message = req.status === "cancelled" ? "yanlış alarm bildirimi" : "güvende bildirimi";
+    log("notify", `${ev.id}: ${message} (simülasyon).`);
   }
   save();
 

@@ -170,14 +170,14 @@ def osmnx_to_records(G, features) -> tuple[list[dict], list[dict], list[dict]]:
 # ----------------------------------------------------------------- önbellekten graf
 
 def load_meta(data_dir: Path = PILOT_DIR) -> dict:
-    return json.loads((data_dir / "meta.json").read_text())
+    return json.loads((data_dir / "meta.json").read_text(encoding="utf-8"))
 
 
 def build_pilot_graph(hour: int = 23, data_dir: Path = PILOT_DIR, extra_safe: bool | None = None) -> nx.Graph:
     meta = load_meta(data_dir)
-    feats = json.loads((data_dir / "walk_edges.geojson").read_text())["features"]
-    safe = json.loads((data_dir / "safe_points.geojson").read_text())["features"]
-    act = json.loads((data_dir / "activity.geojson").read_text())["features"]
+    feats = json.loads((data_dir / "walk_edges.geojson").read_text(encoding="utf-8"))["features"]
+    safe = json.loads((data_dir / "safe_points.geojson").read_text(encoding="utf-8"))["features"]
+    act = json.loads((data_dir / "activity.geojson").read_text(encoding="utf-8"))["features"]
     proj = Projector(meta["center"]["lat"], meta["center"]["lon"])
     night = hour >= 21 or hour < 6
     if extra_safe if extra_safe is not None else data_dir == PILOT_DIR:

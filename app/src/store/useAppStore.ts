@@ -20,6 +20,8 @@ import {
 } from "../lib/liveGeo";
 
 let stopGpsWatch: (() => void) | null = null;
+let routeRevision = 0;
+const sendingLocations = new Set<string>();
 
 export type ScreenMode = "calculator" | "panel";
 export type PanelTab = "map" | "blacklist" | "settings" | "demo";
@@ -63,12 +65,14 @@ interface AppState {
   showQuantum: boolean;
   blacklist: BlacklistItem[];
   blacklistLoading: boolean;
+  blacklistReady: boolean;
 
   // Haritadan yasak bölge ekleme modu
   pickZoneMode: boolean;
 
   // Aktif acil durum
   activeEvent: EmergencyTriggerResponse | null;
+  trackedEvents: EmergencyTriggerResponse[];
   triggerLoading: boolean;
   arrivalModalOpen: boolean;
   lastUiBanner: string | null;
@@ -95,7 +99,7 @@ interface AppState {
   unblockItem: (id: string) => Promise<void>;
 
   triggerSilentAlarm: (source: TriggerSource) => Promise<void>;
-  pushLiveLocation: () => Promise<void>;
+  pushLiveLocation: (eventId: string) => Promise<void>;
   openArrivalModal: () => void;
   closeArrivalModal: () => void;
   submitArrivalPin: (pin: string, status: "arrived" | "cancelled") => Promise<{ ok: boolean; message: string }>;
@@ -151,10 +155,12 @@ export const useAppStore = create<AppState>((set, get) => {
   showQuantum: true,
   blacklist: [],
   blacklistLoading: false,
+  blacklistReady: false,
 
   pickZoneMode: false,
 
   activeEvent: null,
+  trackedEvents: [],
   triggerLoading: false,
   arrivalModalOpen: false,
   lastUiBanner: null,
@@ -169,7 +175,7 @@ export const useAppStore = create<AppState>((set, get) => {
         mockAdmin.registerPins(normalHash, duressHash);
       }
       if (api.apiMode === "http") {
-        void api.syncPins(normalHash, duressHash).catch(() => {});
+        await api.syncPins(normalHash, duressHash).catch(() => {});
       }
     }
     await get().fetchBlacklist();
@@ -266,16 +272,21 @@ export const useAppStore = create<AppState>((set, get) => {
     set({ blacklistLoading: true });
     try {
       const items = await api.listBlacklist();
-      set({ blacklist: items, blacklistLoading: false });
+      set({ blacklist: items, blacklistLoading: false, blacklistReady: true });
     } catch {
       set({ blacklistLoading: false });
     }
   },
 
   async refreshRoute() {
-    const { userLocation, demoHour, safetyWeight, preferredTypes, selectedTargetPoiId, blacklist } = get();
+    const revision = ++routeRevision;
+    const { userLocation, gpsStatus, demoHour, safetyWeight, preferredTypes, selectedTargetPoiId, blacklist } = get();
+    if (api.apiMode === "http" && gpsStatus !== "gps" && gpsStatus !== "manual") {
+      set({ route: null, routeLoading: false, nearbySafePoints: [], routeError: "Rota için GPS izni verin veya haritadan konum seçin." });
+      return;
+    }
     set({ routeLoading: true, routeError: null });
-    const inPilot = isInPilotDistrict(userLocation);
+    const inPilot = isInPilotDistrict(userLocation) && !selectedTargetPoiId?.startsWith("poi_osm_");
     const timeIso = demoIsoTime(demoHour);
 
     // 1) Pilot bölgedeyse mevcut QUBO/QAOA backend veya mock motorunu kullan
@@ -295,27 +306,34 @@ export const useAppStore = create<AppState>((set, get) => {
             solver: "auto",
           },
         });
-        set({ route: res, routeLoading: false });
+        if (res.solver.name === "none") {
+          throw new api.ApiError(503, "SOLVER_UNAVAILABLE", "Sokak rotası alınamadı");
+        }
+        if (revision === routeRevision) set({ route: res, routeLoading: false });
         return;
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Rota hesaplanamadı";
-        set({ routeError: msg, routeLoading: false });
-        return;
+        if (revision !== routeRevision) return;
+        if (!(e instanceof api.ApiError && e.code === "SOLVER_UNAVAILABLE" && api.apiMode === "http")) {
+          set({ route: null, routeError: msg, routeLoading: false });
+          return;
+        }
       }
     }
 
     // 2) Pilot bölge dışındaysa (Erzincan veya herhangi bir şehir) gerçek konum etrafında canlı güvenli noktalar + OSRM rota
     try {
-      const points = await fetchNearbySafePoints(userLocation, demoHour);
+      if (!get().blacklistReady) throw new Error("Kara liste yüklenemedi. Yaya rotası oluşturulamadı.");
+      const points = await fetchNearbySafePoints(userLocation);
+      if (revision !== routeRevision) return;
       set({ nearbySafePoints: points });
       const res = await computeLiveRoute(userLocation, points, blacklist, {
         targetPoiId: selectedTargetPoiId,
-        hour: demoHour,
       });
-      set({ route: res, routeLoading: false });
+      if (revision === routeRevision) set({ route: res, routeLoading: false });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Rota hesaplanamadı";
-      set({ routeError: msg, routeLoading: false });
+      if (revision === routeRevision) set({ route: null, routeError: msg, routeLoading: false });
     }
   },
 
@@ -359,45 +377,57 @@ export const useAppStore = create<AppState>((set, get) => {
   },
 
   async triggerSilentAlarm(source) {
-    if (get().triggerLoading) return;
+    if (get().triggerLoading || get().activeEvent) return;
     set({ triggerLoading: true });
     try {
-      const { userLocation, route } = get();
+      const { userLocation, gpsStatus, route } = get();
+      if (api.apiMode === "http" && gpsStatus !== "gps" && gpsStatus !== "manual") {
+        throw new Error("Alarm için GPS izni verin veya haritadan konumunuzu seçin.");
+      }
       const battery = await readBattery();
       const res = await api.triggerEmergency({
         trigger_source: source,
-        location: { ...userLocation, accuracy_m: 15, source: "gps", captured_at: isoLocal() },
+        location: { ...userLocation, source: gpsStatus === "manual" ? "manual" : "gps", captured_at: isoLocal() },
         battery,
         target_safe_point_id: route?.target_safe_point.id,
         route_request_id: route?.request_id,
         silent: true,
         client_time: isoLocal(),
       });
-      set({
+      set((state) => ({
         activeEvent: res,
+        trackedEvents: [...state.trackedEvents, res],
         triggerLoading: false,
-        lastUiBanner: `Sessiz alarm aktif · ${res.notified_contacts} güvenilir kişiye konum iletildi`,
-      });
+        lastUiBanner: api.apiMode === "mock" ? "Demo alarmı açıldı."
+          : res.delivery_status === "sent" ? "Alarm açıldı. Bildirim sağlayıcısı gönderimi kabul etti."
+          : "Alarm açıldı. Bildirim teslimatı doğrulanamadı.",
+      }));
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Alarm gönderilemedi";
       set({ triggerLoading: false, lastUiBanner: `Hata: ${msg}` });
     }
   },
 
-  async pushLiveLocation() {
-    const { activeEvent, userLocation } = get();
-    if (!activeEvent) return;
+  async pushLiveLocation(eventId) {
+    const { trackedEvents, userLocation, gpsStatus } = get();
+    if (!trackedEvents.some((event) => event.event_id === eventId) || sendingLocations.has(eventId)) return;
+    if (gpsStatus !== "gps" && gpsStatus !== "manual") return;
+    sendingLocations.add(eventId);
     try {
       const battery = await readBattery();
-      await api.sendLocationUpdate(activeEvent.event_id, {
+      await api.sendLocationUpdate(eventId, {
         ...userLocation,
         accuracy_m: 15,
-        source: "gps",
+        source: gpsStatus === "manual" ? "manual" : "gps",
         captured_at: isoLocal(),
         battery,
       });
-    } catch {
-      /* sessizce yeniden denenecek */
+    } catch (error) {
+      if (error instanceof api.ApiError && [404, 409].includes(error.status)) {
+        set((state) => ({ trackedEvents: state.trackedEvents.filter((event) => event.event_id !== eventId) }));
+      }
+    } finally {
+      sendingLocations.delete(eventId);
     }
   },
 
@@ -413,7 +443,7 @@ export const useAppStore = create<AppState>((set, get) => {
     const { activeEvent, userLocation, route } = get();
     if (!activeEvent) {
       set({ arrivalModalOpen: false });
-      return { ok: true, message: "Güvendesiniz." };
+      return { ok: false, message: "Onaylanacak aktif alarm yok." };
     }
     try {
       // İstemci normal/duress ayrımı YAPMAZ; sadece hash gönderir.

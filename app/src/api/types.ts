@@ -43,8 +43,8 @@ export interface Route {
   names?: string[];
   distance_m: number;
   eta_min: number;
-  safety_score: number; // 0-100
-  min_edge_safety: number; // 0-100
+  safety_score: number | null; // 0-100, ölçüm yoksa null
+  min_edge_safety: number | null;
   blacklist_violations?: number;
   risk_violations?: number; // v0.2
   risk_distance_m?: number; // v0.2
@@ -107,12 +107,12 @@ export interface RouteOptimizeResponse {
   target_safe_point: SafePoint;
   quantum_route: Route;
   classical_shortest_route: Route;
-  comparison: { extra_distance_m: number; extra_distance_pct: number; safety_gain: number };
+  comparison: { extra_distance_m: number; extra_distance_pct: number; safety_gain: number | null };
   solver: {
-    name: Exclude<SolverName, "auto">;
-    backend: string;
+    name: Exclude<SolverName, "auto"> | "osrm" | "none";
+    backend: string | null;
     num_qubits: number;
-    qubo_energy: number;
+    qubo_energy: number | null;
     seconds: number;
     fallback_used: null | "classical_safe_dijkstra" | "offline_cache";
   };

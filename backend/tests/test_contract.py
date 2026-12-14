@@ -10,6 +10,7 @@ os.environ["VARDIM_DEMO_CONTACT_PHONE"] = ""
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 import pytest
+import httpx
 from fastapi.testclient import TestClient
 import main, security
 
@@ -58,10 +59,11 @@ def test_route_uses_qroute_when_available():
     assert body["quantum_route"]["safety_score"] is not None
 
 
-def test_route_far_from_graph_falls_back():
+def test_route_far_from_graph_does_not_return_a_straight_line():
     far = {**LOC, "lat": 41.2, "lon": 29.2}
-    body = client.post("/api/route/optimize", json={"location": far}, headers=H).json()
-    assert body["solver"]["fallback_used"] == "classical_safe_dijkstra"
+    response = client.post("/api/route/optimize", json={"location": far}, headers=H)
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SOLVER_UNAVAILABLE"
 
 
 def test_dev_demo_jwt_and_cors():
@@ -75,6 +77,92 @@ def test_dev_demo_jwt_and_cors():
 def test_wrong_pin_is_401():
     eid = client.post("/api/emergency/trigger", json=TRIG, headers=H).json()["event_id"]
     assert arrive(eid, "yanlis").status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("pin", "status", "expected_state", "title", "message"),
+    [
+        ("n1", "arrived", "closed_safe", "Vardim - Varis onayi", "Vardım: Eve vardım, güvendeyim."),
+        ("n1", "cancelled", "cancelled", "Vardim - Varis onayi", "Vardım: Yanlış alarm, alarm iptal edildi."),
+        ("d1", "cancelled", "escalated_duress", "VARDIM ACIL DURUM", None),
+    ],
+)
+def test_arrival_ntfy_publish(monkeypatch, pin, status, expected_state, title, message):
+    eid = client.post("/api/emergency/trigger", json=TRIG, headers=H).json()["event_id"]
+    client.post("/api/contacts", json={"name": "Test", "phone": "+905551112234"}, headers=H)
+    assert arrive(eid, "wrong", status).status_code == 401
+    assert main.store.get_event(eid)["status"] == "active"
+    monkeypatch.setenv("SMS_PROVIDER", "ntfy")
+    monkeypatch.setenv("NTFY_TOPIC", "vardim-test")
+    monkeypatch.setenv("NTFY_ACCESS_TOKEN", "test-token")
+    requests = []
+
+    def publish(request):
+        requests.append(request)
+        return httpx.Response(200)
+
+    async_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        main.notifier.httpx, "AsyncClient",
+        lambda **kw: async_client(transport=httpx.MockTransport(publish), **kw),
+    )
+    assert arrive(eid, pin, status).status_code == 200
+    assert main.store.get_event(eid)["status"] == expected_state
+    assert arrive(eid, pin, status).status_code == 409
+    assert requests == []
+    asyncio.run(main.deliver_arrival_notification())
+    asyncio.run(main.deliver_arrival_notification())
+    assert len(requests) == 1
+    req = requests[0]
+    assert req.url.path == "/vardim-test"
+    assert req.headers["Authorization"] == "Bearer test-token"
+    assert req.headers["Title"] == title
+    if message is not None:
+        assert req.headers["Priority"] == "default"
+        assert "Click" not in req.headers
+        assert req.content.decode() == message
+    else:
+        assert req.headers["Priority"] == "urgent"
+        assert "Click" in req.headers
+        assert "guvendeyim" not in req.content.decode().lower()
+        assert client.post(f"/api/emergency/{eid}/location", json=LOC, headers=H).status_code == 204
+
+
+def test_arrival_retry_survives_reopen(monkeypatch, tmp_path):
+    database = str(tmp_path / "arrival.sqlite")
+    main.store.reopen(database)
+    client.put("/api/users/me/pins", json={"pin_hash": "n1", "duress_pin_hash": "d1"}, headers=H)
+    eid = client.post("/api/emergency/trigger", json=TRIG, headers=H).json()["event_id"]
+    assert arrive(eid, "n1").status_code == 200
+    monkeypatch.setenv("SMS_PROVIDER", "ntfy")
+    monkeypatch.setenv("NTFY_TOPIC", "vardim-test")
+    replies = [httpx.Response(429, headers={"Retry-After": "90"}), httpx.Response(200)]
+    async_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        main.notifier.httpx, "AsyncClient",
+        lambda **kw: async_client(transport=httpx.MockTransport(lambda _: replies.pop(0)), **kw),
+    )
+    asyncio.run(main.deliver_arrival_notification())
+    assert main.store.list_sent_log()[-1]["status"] == "failed:429"
+    main.store.reopen(database)
+    now = main.time.time()
+    monkeypatch.setattr(main.time, "time", lambda: now + 35)
+    asyncio.run(main.deliver_arrival_notification())
+    assert len(replies) == 1
+    monkeypatch.setattr(main.time, "time", lambda: now + 95)
+    asyncio.run(main.deliver_arrival_notification())
+    assert replies == []
+    assert main.store.list_sent_log()[-1]["status"] == "sent"
+    assert "last_deliveries" not in client.get("/api/status").json()
+
+
+def test_app_startup_does_not_overwrite_existing_pins():
+    response = client.put("/api/users/me/pins?initialize_only=true",
+                          json={"pin_hash": "default", "duress_pin_hash": "default-duress"}, headers=H)
+    assert response.status_code == 204
+    eid = client.post("/api/emergency/trigger", json=TRIG, headers=H).json()["event_id"]
+    assert arrive(eid, "default").status_code == 401
+    assert arrive(eid, "n1").status_code == 200
 
 def test_route_no_reachable_point():
     r = client.post("/api/route/optimize", json={"location": LOC, "preferences": {"target_poi_id": "yok"}}, headers=H)
@@ -153,8 +241,14 @@ def test_escalation_when_no_arrival():
 
 
 def test_arrival_prevents_escalation():
-    eid = client.post("/api/emergency/trigger", json=TRIG, headers=H).json()["event_id"]
-    arrive(eid, "n1")
+    event = client.post("/api/emergency/trigger", json=TRIG, headers=H).json()
+    eid = event["event_id"]
+    assert arrive(eid, "n1").status_code == 200
+    path = event["live_location_url"].replace(main.BASE_URL, "")
+    live = client.get(path)
+    assert live.headers["Cache-Control"] == "no-store"
+    assert live.json() == {"status": "closed_safe", "location": None, "battery_pct": None, "address_text": None}
+    assert client.post(f"/api/emergency/{eid}/location", json=LOC, headers=H).status_code == 409
     assert asyncio.run(main.check_escalations(main.now_dt() + timedelta(hours=1))) == []
 
 
@@ -162,6 +256,39 @@ def test_arrival_prevents_escalation():
 def test_contact_phone_must_be_e164():
     r = client.post("/api/contacts", json={"name": "X", "phone": "0555"}, headers=H)
     assert r.status_code == 400
+
+
+def test_device_contacts_and_ntfy_topics_are_isolated(monkeypatch):
+    monkeypatch.setenv("SMS_PROVIDER", "ntfy")
+    monkeypatch.setenv("NTFY_TOPIC", "global-test-topic")
+    monkeypatch.delenv("NTFY_ACCESS_TOKEN", raising=False)
+    a, b = [{"Authorization": "Bearer " + client.post("/api/auth/device").json()["token"]} for _ in range(2)]
+    contact = {"name": "Test Kişisi", "phone": "+12025550123"}
+    assert client.get("/api/contacts", headers=a).json() == {"items": [], "subscription_url": None}
+    assert client.post("/api/contacts", json=contact, headers=a).status_code == 201
+    assert client.post("/api/contacts", json=contact, headers=a).status_code == 409
+    result = client.get("/api/contacts", headers=a).json()
+    assert result["items"] == [contact]
+    assert result["subscription_url"].startswith("https://ntfy.sh/vardim-")
+    assert client.get("/api/contacts", headers=b).json() == {"items": [], "subscription_url": None}
+    assert client.post("/api/contacts", json=contact, headers=b).status_code == 201
+    assert client.get("/api/contacts", headers=b).json()["subscription_url"] != result["subscription_url"]
+
+    requests = []
+    def publish(request):
+        requests.append(request)
+        return httpx.Response(200)
+
+    async_client = httpx.AsyncClient
+    monkeypatch.setattr(main.notifier.httpx, "AsyncClient",
+                        lambda **kw: async_client(transport=httpx.MockTransport(publish), **kw))
+    assert client.put("/api/users/me/pins", json={"pin_hash": "one", "duress_pin_hash": "two"}, headers=a).status_code == 204
+    event = client.post("/api/emergency/trigger", json=TRIG, headers=a).json()
+    assert client.post("/api/emergency/arrived", json={"event_id": event["event_id"], "status": "arrived", "pin_hash": "one"},
+                       headers=a).status_code == 200
+    asyncio.run(main.deliver_arrival_notification())
+    assert [str(req.url) for req in requests] == [result["subscription_url"]] * 2
+    assert "Eve vardım, güvendeyim." in requests[-1].content.decode()
 
 
 def test_sms_content_ascii_and_fields():
