@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vardım canlı rota</title>
+<meta name="claude:search" content="Kadıköy Moda'nın gerçek sokak ağı üzerinde çalışan etkileşimli güvenli rota haritası. Haritaya tıklayarak riskli alan işaretlenir ya da başlangıç konumu taşınır; rota anında yeniden hesaplanır ve klasik en kısa yol ile QUBO tabanlı güvenli rota karşılaştırmalı çizilir. Kadın güvenliği uygulaması prototipi, rota planlayıcı, kuantum optimizasyon demosu.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f2f4,#1a1320);--ink:light-dark(#1c1420,#f3edf5);--muted:light-dark(#6d5f72,#b3a6b9);--panel:light-dark(#ffffff,#241a2c);--line:light-dark(#e6dbe3,#3a2d44);--street:light-dark(#cfc2cc,#4a3b55);--safe:#00a86b;--short:#e0352b;--ban:#e0352b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{padding:16px max(3vw,16px) 10px}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.05;font-weight:800;margin:0 0 6px}
+.lede{color:var(--muted);margin:0;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(3vw,16px)}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:22px;overflow:hidden;background:var(--panel)}
+.seg button{font:600 15px Figtree,sans-serif;min-height:44px;padding:8px 14px;border:0;background:none;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--safe);outline-offset:2px}
+.lbl{font-size:14px;color:var(--muted);margin-left:6px}
+main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;padding:0 max(3vw,16px) 24px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#map{height:min(72vh,720px);min-height:420px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.leaflet-container{font:14px Figtree,sans-serif;background:var(--panel)}
+aside{display:grid;gap:16px;align-content:start}
+.status{font-size:15px;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fig b{display:block;font-size:clamp(24px,2.6vw,32px);line-height:1.05;font-weight:800}
+.fig span{font-size:13px;color:var(--muted)}
+.fig.ok b{color:var(--safe)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-weight:600}
+td.q{color:var(--safe);font-weight:600}td.c{color:var(--short);font-weight:600}
+h2{font-size:18px;margin:0 0 8px}
+ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+li{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px}
+li button{font:600 14px Figtree,sans-serif;min-height:36px;min-width:44px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.note{font-size:13px;color:var(--muted)}
+.pin{width:22px;height:22px;border-radius:50%;background:#1c1420;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.pop button{font:600 14px Figtree,sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:0;background:var(--ban);color:#fff;cursor:pointer;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+ <h1>Riskli yeri işaretle, rota anında yeniden çizilsin</h1>
+ <p class="lede">Kadıköy Moda'nın gerçek sokak ağı. Haritada bir yere ya da güvenli noktaya dokun ve riskli olarak işaretle. Yeşil çizgi QUBO ile bulunan güvenli rota, kırmızı kesikli çizgi klasik en kısa yol.</p>
+</header>
+<div class="bar">
+ <div class="seg" role="group" aria-label="Dokunma modu">
+  <button id="m-risk" aria-pressed="true">Riskli alan ekle</button>
+  <button id="m-move" aria-pressed="false">Konumu taşı</button>
+ </div>
+ <div class="seg" role="group" aria-label="Riskli alan yarıçapı" id="radii">
+  <button data-r="50" aria-pressed="false">50 m</button>
+  <button data-r="100" aria-pressed="true">100 m</button>
+  <button data-r="150" aria-pressed="false">150 m</button>
+ </div>
+ <div class="seg" role="group" aria-label="Saat" id="hours">
+  <button data-h="23" aria-pressed="true">Gece 23:00</button>
+  <button data-h="14" aria-pressed="false">Gündüz 14:00</button>
+ </div>
+</div>
+<main>
+ <div id="map" role="application" aria-label="Rota haritası"></div>
+ <aside>
+  <div class="status" id="status" aria-live="polite">Harita yükleniyor…</div>
+  <div class="figs" id="figs"></div>
+  <div>
+   <h2>Rota karşılaştırması</h2>
+   <table><thead><tr><th></th><th>Kuantum güvenli</th><th>Klasik en kısa</th></tr></thead><tbody id="cmp"></tbody></table>
+  </div>
+  <div>
+   <h2>Riskli alanlar</h2>
+   <ul id="zones"></ul>
+   <p class="note" id="zhint">Henüz işaret yok. Haritaya dokunarak ekle.</p>
+   <p class="note">Açılışta bir örnek riskli alan işaretli; dairesine dokunarak kaldırabilirsin.</p>
+  </div>
+  <div>
+   <h2>Çözücü</h2>
+   <p class="note" id="solver"></p>
+  </div>
+  <p class="note" id="src"></p>
+ </aside>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/web/engine.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KIND={karakol:'Karakol',hastane:'Hastane',petrol:'Petrol',eczane:'Eczane',market:'Market'};
+const LOCAL=!!window.VARDIM_DATA;
+const st={mode:'risk',radius:100,hour:23,zones:[{id:1,lat:40.9860,lon:29.0290,radius_m:100,label:'Örnek riskli alan'}],origin:{lat:40.9842,lon:29.0262},seq:0,safe:[]};
+let engine=null;
+
+const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([40.9865,29.0280],16);
+if(LOCAL){
+ engine=new VardimEngine(window.VARDIM_DATA);
+ const major=new Set(['primary','secondary','tertiary','trunk','pedestrian']);
+ const street=getComputedStyle(document.documentElement).getPropertyValue('--street').trim()||'#cfc2cc';
+ const r=L.canvas();
+ for(const e of window.VARDIM_DATA.edges) L.polyline(e.g,{renderer:r,color:'#b9aab6',weight:major.has(e.c)?4:2,opacity:.75,interactive:false}).addTo(map);
+ $('src').textContent='Tarayıcı modu: sokak ağı ve güvenli noktalar gömülü ('+(window.VARDIM_DATA.source==='osm'?'OpenStreetMap':'Overture Maps, OpenStreetMap tabanlı')+'). Rota motoru bu sayfada çalışıyor; QAOA için yerel backend gerekir.';
+}else{
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap katkıcıları'}).addTo(map);
+}
+const layers={zones:L.layerGroup().addTo(map),safe:L.layerGroup().addTo(map),routes:L.layerGroup().addTo(map)};
+const pin=L.marker([st.origin.lat,st.origin.lon],{draggable:true,icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[22,22],iconAnchor:[11,11]}),title:'Başlangıç'}).addTo(map);
+pin.on('dragend',()=>{const p=pin.getLatLng();st.origin={lat:p.lat,lon:p.lng};run()});
+
+function addZone(lat,lon,label){st.zones.push({id:Date.now()+Math.random(),lat,lon,radius_m:st.radius,label:label||'Riskli alan'});drawZones();run()}
+function drawZones(){
+ layers.zones.clearLayers();
+ st.zones.forEach(z=>{const c=L.circle([z.lat,z.lon],{radius:z.radius_m,color:'#e0352b',weight:2,dashArray:'6 4',fillColor:'#e0352b',fillOpacity:.18}).addTo(layers.zones);
+  c.bindTooltip(z.label+' · '+z.radius_m+' m');c.on('click',ev=>{L.DomEvent.stop(ev);st.zones=st.zones.filter(x=>x!==z);drawZones();run()})});
+ $('zones').innerHTML=st.zones.map((z,i)=>`<li><span>${esc(z.label)} · ${z.radius_m} m</span><button data-i="${i}" aria-label="Sil">Sil</button></li>`).join('');
+ $('zhint').hidden=st.zones.length>0;
+}
+$('zones').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.zones.splice(+b.dataset.i,1);drawZones();run()});
+
+map.on('click',e=>{if(st.mode==='risk')addZone(e.latlng.lat,e.latlng.lng);else{st.origin={lat:e.latlng.lat,lon:e.latlng.lng};pin.setLatLng(e.latlng);run()}});
+
+function drawSafe(excluded){
+ layers.safe.clearLayers();
+ const ex=new Set((excluded||[]).map(s=>s.name+s.lat));
+ st.safe.forEach(s=>{
+  const open=st.hour>=21||st.hour<6?s.on:s.od,banned=ex.has(s.name+s.lat);
+  const m=L.circleMarker([s.lat,s.lon],{radius:open?8:5,color:'#fff',weight:2,fillColor:banned?'#e0352b':open?'#00a86b':'#9a8a99',fillOpacity:1}).addTo(layers.safe);
+  const div=document.createElement('div');div.className='pop';
+  div.innerHTML=`<b>${esc(s.name)}</b><br>${esc(KIND[s.kind]||s.kind)} · ${open?'açık':'kapalı'}${banned?' · riskli alanda, hedef dışı':''}<br>`;
+  const b=document.createElement('button');b.textContent='Riskli olarak işaretle';b.onclick=()=>{map.closePopup();addZone(s.lat,s.lon,s.name)};div.appendChild(b);
+  m.bindPopup(div);m.on('click',ev=>L.DomEvent.stop(ev));
+ });
+}
+
+function draw(r){
+ layers.routes.clearLayers();
+ const ll=g=>g.coordinates.map(([lo,la])=>[la,lo]);
+ const c=r.classical_shortest_route,q=r.quantum_route;
+ if(c.geometry.coordinates.length)L.polyline(ll(c.geometry),{color:'#e0352b',weight:5,dashArray:'10 8',opacity:.95}).addTo(layers.routes);
+ if(q.geometry.coordinates.length)L.polyline(ll(q.geometry),{color:'#00a86b',weight:7,opacity:.95}).addTo(layers.routes);
+ if(q.target)L.circleMarker([q.target.lat,q.target.lon],{radius:12,color:'#00a86b',weight:4,fill:false}).addTo(layers.routes).bindTooltip('Hedef: '+q.target.name,{permanent:true,direction:'top',offset:[0,-10]});
+ drawSafe(r.excluded_safe_points);
+ if(!st.fitted&&q.geometry.coordinates.length){st.fitted=true;map.fitBounds(L.latLngBounds([...ll(q.geometry),...ll(c.geometry),[st.origin.lat,st.origin.lon]]).pad(0.15))}
+ const dd=q.distance_m-c.distance_m;
+ $('figs').innerHTML=[['ok',Math.round(q.risk_distance_m)+' m','riskli alanda yürüme (klasik: '+Math.round(c.risk_distance_m)+' m)'],['',(r.comparison.safety_gain>=0?'+':'')+r.comparison.safety_gain,'güvenlik skoru farkı'],['',(dd>=0?'+':'')+Math.round(dd)+' m','ek yürüme']].map(([k,b,s])=>`<div class="fig ${k}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+ const rows=[['Hedef',q.target?.name,c.target?.name],['Mesafe',q.distance_m+' m',c.distance_m+' m'],['Süre (yürüme)',q.eta_min+' dk',c.eta_min+' dk'],['Güvenlik skoru',q.safety_score,c.safety_score],['En riskli sokak',q.min_edge_safety,c.min_edge_safety],['Riskli alan ihlali',q.risk_violations,c.risk_violations]];
+ $('cmp').innerHTML=rows.map(([a,b,d])=>`<tr><th>${a}</th><td class="q">${esc(b)}</td><td class="c">${esc(d)}</td></tr>`).join('');
+ const s=r.solver,nm={qaoa:'QAOA (Qiskit Aer simülatörü)',exact:'QUBO kesin çözüm',simulated_annealing:'QUBO simüle tavlama'}[s.name]||s.name;
+ $('solver').textContent=`${nm} · ${s.num_qubits} kübit · koridor ${s.corridor_edges} sokak parçası → ${s.reduced_edges} karar kenarı · ${s.total_seconds} sn${s.fallback_used?' · güvenlik kilidi devrede':''}. Aday hedefler: ${(r.candidate_targets||[]).map(t=>t.name).join(', ')}.`;
+}
+
+async function run(){
+ const id=++st.seq,zones=st.zones.map(({lat,lon,radius_m,label})=>({lat,lon,radius_m,label}));
+ try{
+  if(LOCAL){
+   const o=engine.nearest(st.origin.lat,st.origin.lon);
+   const r=engine.optimize(o,zones,{hour:st.hour});
+   draw(r);$('status').textContent=`Rota ${Math.round(r.solver.total_seconds*1000)} ms içinde yeniden hesaplandı.`;
+   return;
+  }
+  const body=s=>JSON.stringify({location:st.origin,risk_zones:zones,blacklist:{use_saved:false},time:hourIso(st.hour),preferences:{solver:s}});
+  $('status').textContent='Rota hesaplanıyor…';
+  const r1=await (await fetch('/api/route/optimize',{method:'POST',headers:{'Content-Type':'application/json'},body:body('simulated_annealing')})).json();
+  if(id!==st.seq)return; if(r1.detail)throw new Error(r1.detail.message||JSON.stringify(r1.detail));
+  draw(r1);$('status').textContent='Hızlı QUBO çözümü çizildi. QAOA doğruluyor…';
+  const r2=await (await fetch('/api/route/optimize',{method:'POST',headers:{'Content-Type':'application/json'},body:body('auto')})).json();
+  if(id!==st.seq)return; if(r2.detail)throw new Error(r2.detail.message);
+  draw(r2);$('status').textContent=r2.solver.name==='qaoa'?`QAOA rotayı ${r2.solver.total_seconds} sn içinde doğruladı.`:'Kübit sayısı yüksek: QUBO simüle tavlamayla çözüldü.';
+ }catch(err){if(id===st.seq)$('status').textContent='Rota bulunamadı: '+err.message}
+}
+function hourIso(h){const d=new Date();const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(h)}:00:00+03:00`}
+
+function seg(gid,key,fn){$(gid).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(gid).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[key])})}
+seg('radii','r',v=>st.radius=+v);
+seg('hours','h',v=>{st.hour=+v;loadSafe().then(run)});
+$('m-risk').onclick=()=>{st.mode='risk';$('m-risk').setAttribute('aria-pressed',true);$('m-move').setAttribute('aria-pressed',false)};
+$('m-move').onclick=()=>{st.mode='move';$('m-move').setAttribute('aria-pressed',true);$('m-risk').setAttribute('aria-pressed',false)};
+
+async function loadSafe(){
+ if(LOCAL){st.safe=window.VARDIM_DATA.safe;return}
+ const p=await (await fetch('/api/pilot?hour='+st.hour)).json();
+ st.safe=p.safe_points.map(s=>({name:s.name,kind:s.type,lat:s.lat,lon:s.lon,on:s.open_now,od:s.open_now}));
+ $('src').textContent=`Backend modu · veri: ${p.data_source==='osm'?'OpenStreetMap':'Overture Maps (OpenStreetMap tabanlı)'} · ${p.nodes} kavşak, ${p.edges} sokak parçası.`;
+}
+loadSafe().then(()=>{drawZones();run()}).catch(e=>$('status').textContent='Backend’e ulaşılamadı: '+e.message);
+}
+</script>
+</body>
+</html>

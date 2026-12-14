@@ -63,6 +63,22 @@ Tüm ekipler arasındaki tek sözleşme: **[`docs/api-contract.md`](docs/api-con
 | Üye 3 | Backend ve acil durum akışı | `backend/` |
 | Üye 4 | Sensörler, tetikleyiciler, offline | `sensors-offline/` |
 
+## Canlı rota prototipini başlat (tek komut)
+
+```bash
+python run_demo.py
+```
+
+İlk çalıştırmada `.venv` oluşturur, bağımlılıkları kurar ve tarayıcıda `http://localhost:8000` adresini açar. Haritada:
+
+- **Riskli alan ekle** modunda haritaya ya da bir güvenli noktaya dokun: 50 / 100 / 150 m yarıçaplı kırmızı daire eklenir ve rota anında yeniden hesaplanır. Daireye dokununca silinir.
+- **Konumu taşı** modunda dokunduğun yer (ya da sürüklediğin siyah işaret) başlangıç olur.
+- Yeşil çizgi QUBO/QAOA güvenli rota, kırmızı kesikli çizgi klasik en kısa rota. Önce hızlı QUBO çözümü çizilir, ardından QAOA (Qiskit Aer) doğrular.
+
+Pilot veriyi OpenStreetMap'ten (`lit`, `highway` etiketleriyle) yenilemek için: `python run_demo.py --osm`. Veri `data/pilot-kadikoy-moda/` altında önbellekte durur; demo sırasında internet gerekmez (OSM harita altlığı hariç).
+
+Backend olmadan çalışan sürüm: `app/web/standalone.html` dosyasını tarayıcıda aç (rota motoru tarayıcıda çalışır, QAOA yok).
+
 ## Hızlı başlangıç (quantum-routing)
 
 ```bash

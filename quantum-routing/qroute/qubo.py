@@ -135,8 +135,8 @@ def contract_corridor(
         r.add_edge(
             chain[0], chain[-1],
             distance=dist,
-            safety=sum(h.edges[e]["distance"] * h.edges[e]["safety"] for e in es) / dist,
-            _cost=sum(edge_cost(h.edges[e], safety_weight) for e in es),
+            safety=(sum(h.edges[e]["distance"] * h.edges[e]["safety"] for e in es) / dist) if dist else 1.0,
+            _cost=sum(h.edges[e].get("_cost_override", edge_cost(h.edges[e], safety_weight)) for e in es),
             _banned=any(frozenset(e) in banned_edges for e in es)
             or any(n in banned_nodes for n in chain[1:-1]),
             chain=chain,

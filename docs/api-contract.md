@@ -173,6 +173,27 @@ Kullanıcının konumundan en uygun açık güvenli noktayı seçer ve hibrit ku
 
 ---
 
+### v0.2 eklemeleri (canlı risk işaretleme)
+
+İstek gövdesine `risk_zones` eklendi: olay anında haritada işaretlenen ve **yalnızca bu istek için** geçerli kaçınma alanları (`[{lat, lng, radius_m, label}]`, `lon` da kabul edilir). `preferences.n_targets` (1-5, vars. 3) aday güvenli nokta sayısıdır; hedefi QUBO seçer.
+
+Yanıttaki her rota artık GeoJSON taşır ve riskli alan alanları şöyledir:
+
+```json
+"quantum_route": {
+  "geometry": {"type": "LineString", "coordinates": [[29.0262, 40.9842], "..."]},
+  "distance_m": 1096.0, "eta_min": 13.5, "safety_score": 63.2, "min_edge_safety": 40.1,
+  "risk_violations": 0, "risk_distance_m": 0.0,
+  "target": {"name": "Avrasya Hastanesi", "type": "hastane", "lat": 40.99105, "lon": 29.03214}
+},
+"candidate_targets": ["..."],
+"excluded_safe_points": ["riskli alan içinde kaldığı için hedef olamayan noktalar"]
+```
+
+`GET /api/pilot?hour=23`: pilot bölge, veri kaynağı ve güvenli noktalar (açık/kapalı) döner. Uygulama: `backend/app/main.py`.
+
+---
+
 ## 2. `POST /api/emergency/trigger`
 
 Sessiz alarm. Gizli arayüz, sesli komut, güç tuşu veya sahte arama ekranından tetiklenir. İstek yanıt beklemeden offline kuyruğa da yazılır.
@@ -350,3 +371,4 @@ Yanıt `201 Created`: oluşturulan öğe (`GET` öğe biçiminde).
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
 | v0.1 | 2026-12-14 | İlk taslak |
+| v0.2 | 2026-12-14 | `risk_zones`, GeoJSON rota geometrisi, `GET /api/pilot` |
