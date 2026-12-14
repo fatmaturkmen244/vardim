@@ -38,6 +38,11 @@ from live_page import LIVE_PAGE  # noqa: E402
 
 TZ = timezone(timedelta(hours=3))
 BASE_URL = os.getenv("VARDIM_BASE_URL", "http://localhost:8000")
+if security.IS_PRODUCTION and not BASE_URL.startswith("https://"):
+    raise RuntimeError("VARDIM_BASE_URL must be HTTPS in production")
+if security.IS_PRODUCTION and os.getenv("SMS_PROVIDER", "console").lower() == "console":
+    raise RuntimeError("Production cannot use console SMS provider (simulated delivery)")
+
 LIVE_TTL_S = 2 * 3600
 UPDATE_INTERVAL_S = 15
 ARRIVAL_EXPECTED_MIN = 12
@@ -245,8 +250,8 @@ def pilot_info(hour: Optional[int] = None):
 
 @app.post("/api/auth/dev-token")
 def dev_token(user: str = "usr_demo"):
-    """Development-only token generator; production must use real authentication."""
-    if security.IS_PRODUCTION:
+    """Only available when demo authorization has been explicitly enabled."""
+    if not DEV_AUTH:
         raise ApiError(404, "NOT_FOUND", "Development token endpoint disabled")
     return {"token": security.make_jwt(user)}
 
