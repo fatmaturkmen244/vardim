@@ -1,61 +1,57 @@
-# Vardım — KVKK ve veri gizliliği özeti + kod denetimi
+# Vardım — KVKK, veri gizliliği ve README ilkeleri
 
-**İnceleme: 14.12.2026. Kod referansları: `main`, `feat/backend-offline`, `feat/stealth-ui`.** Bu belge, statik kod incelemesi ve jüri için teknik durum özetidir. **Hukuki uygunluk görüşü, penetrasyon testi veya canlı ortam güvenlik onayı değildir.** İncelenen geliştirme dallarındaki özellikler, `main` dalında birleşmiş sayılmaz.
+**Kapsam:** `README.md` içindeki **Gizlilik ve güvenlik ilkeleri**, `docs/api-contract.md` ve mevcut modüllere göre hazırlanmış prototip durum belgesi. **14 Aralık 2026 itibarıyla statik repo incelemesi**. Bu metin kişisel veri aydınlatma metninin nihai hali, hukuki görüş veya KVKK uyumluluk sertifikası değildir.
 
-## Jürinin üç sorusuna kısa cevap
+## Jüride kullanılacak kısa özet
 
-1. **“Mikrofon sürekli açık mı?”** Sahte arama için yerel kayıt oynatımı tasarlanmıştır ve bunun kendisi mikrofon gerektirmez. Ancak `sensors-offline/trigger.py` sesli komut metninden tetikleme, `sensors-offline/web/triggers.ts` ise tarayıcı ses tanıma akışı içerir (ayrı dal); cihaz izinleri ve sürekli dinleme davranışı **gerçek cihazda test edilmedi**. “Mikrofon hiçbir zaman kullanılmaz” demiyoruz.
-2. **“Konum ve kara liste nasıl korunuyor?”** `main/backend/app/main.py` kara listeyi `_BLACKLIST` sözlüğünde **bellek içi, şifrelenmemiş** tutar. `feat/backend-offline` dalındaki `backend/security.py` ve `backend/db.py` kullanıcı kimliğine bağlı **Fernet şifreli kara liste** uygulaması içerir. Aynı SQLite şeması `events.loc_json`, `address_text` ve güvenilir kişi telefonlarını düz metin saklar; dolayısıyla **tüm veriler şifreli** denemez. Tarayıcıda/cihazda TLS veya üretim anahtar yönetimi doğrulanmış değil.
-3. **“Veri kullanıcı kontrolünde mi?”** `main` kara listeyi ekleme/listeleme/silme endpoint'leri sunar; ayrı backend dalında kullanıcı ayrımıyla kara liste silme de var. Ancak tüm olay ve konum geçmişi için bireysel silme, veri dışa aktarımı, saklama süresi ve veri öznesi talep akışı kodda kanıtlanmadı. `Store.clear_all()` geliştirici odaklı toplu temizleme aracıdır; **kullanıcıya ait KVKK silme arayüzü değildir**.
+> “Vardım; konum, kişisel kara liste, PIN ve acil bildirim verilerini yalnızca gerekli işlevler için kullanmayı hedefliyor. API sözleşmemiz konum ve PIN gibi hassas alanların sunucu loglarına yazılmamasını, kara listenin kullanıcıya özgü anahtarla şifrelenmesini, normal ve zorlayıcı PIN'in dışarıdan ayırt edilememesini öngörüyor. Bu önlemlerin tamamı henüz üretim ortamında doğrulanmış değil. KADES veya 112'ye doğrudan entegrasyonumuz yok; Vardım bir hackathon prototipidir.”
 
-## Kontrol tablosu: kodda gözlenen durum
+## README ile birebir gizlilik ilkeleri
 
-| Alan | Repo kanıtı | Değerlendirme / takip |
+| README ilkesi | İstenen teknik davranış | Repo durumu / kanıt |
 |---|---|---|
-| Kimlik doğrulama | `feat/backend-offline/backend/security.py`: HS256 JWT doğrulama ve TTL kodu | **Kısmen uygulandı (ayrı dal)**. `VARDIM_DEV_AUTH` varsayılan `1`, demo token açık; üretimde kapatılmalı. |
-| Gizli anahtar yönetimi | Aynı modülde `JWT_SECRET` ve `MASTER_KEY` için `dev-only-...` varsayılanı | **Kritik açık görev:** güçlü rastgele anahtarları ortamda yönet, başlangıçta zayıf/eksik anahtarı reddet, rotasyon ve yetki denetimi ekle. |
-| Kara liste şifreleme | `feat/backend-offline/backend/db.py`: şifreli `blob`; `backend/security.py`: kullanıcıya özel Fernet anahtarı türetimi | **Kısmen uygulandı (ayrı dal)**. `main` bellekte şifresiz. Anahtar türetme ve rotasyon güvenlik incelemesi gerekiyor. |
-| PIN ve duress | `feat/stealth-ui/app/src/lib/hash.ts`: Argon2id; `feat/backend-offline/backend/security.py`: ek scrypt/hash karşılaştırma | **Kısmen uygulandı (ayrı dallar)**. Demo PIN'leri `112`, `1234`, `9999` sabitleri kodda; üretimde kullanılamaz. Eşit yanıt süresi/ağ davranışı cihazda doğrulanmadı. |
-| Kilit kodu ve yerel saklama | `feat/stealth-ui/app/src/store/useAppStore.ts`: kamuflaj PIN'i `localStorage` içinde | **Açık görev:** gerçek cihaz güvenli deposu, ekran önizlemesi ve yanlış deneme sınırı. |
-| Acil olay/konum | `feat/backend-offline/backend/db.py`: `events.loc_json`, `address_text`, `contacts.phone` düz metin SQLite | **Kritik açık görev:** veri minimizasyonu, disk şifreleme, saklama/silme takvimi, yedekleri kapsayan erişim kontrolü. |
-| Canlı konum bağlantısı | `feat/backend-offline/backend/main.py`: rastgele token, `LIVE_TTL_S=7200`, süre kontrolü; `/l/{id}?t=...` | **Kısmen uygulandı**. Token URL'de taşınıyor; referer, tarayıcı geçmişi, ekran görüntüsü, log sızıntısı ve iptal/rotasyon incelemesi gerekiyor. |
-| Bildirim sağlayıcıları | `feat/backend-offline/backend/notifier.py`: varsayılan `console`, opsiyonel `ntfy`, `textbee`, `twilio` | **Kısmen uygulandı**. Gerçek alıcı açılırsa üçüncü taraf sağlayıcıya telefon, bağlantı ve bazı durum bilgileri gönderilebilir; aktarım/hukuki dayanak, yurt dışı aktarım analizi gerekli. |
-| Çevrimdışı kuyruk | `feat/backend-offline/sensors-offline/offline_queue.py`: JSON dosyasında `payload` düz metin kaydedilir | **Kritik açık görev:** cihazda şifreleme, dosya izinleri ve silme. İnternet yokken mesaj **teslim edilmiş sayılmaz**. |
-| Konum yedeği / Wi-Fi | `feat/backend-offline/sensors-offline/location_fallback.py`: tuzlu BSSID hash'i ve son bilinen konum zaman damgası | **Kısmen uygulandı**. `HomePlace.bssid` yerel bellekte açık tutulabiliyor; gerçek cihaz gizlilik testi gerekiyor. |
-| Sunucu logları | README/API sözleşmesi PIN, konum, kara listeyi loglamamayı **hedefliyor** | **Doğrulanmadı**. Uvicorn erişim logları, istisnalar, reverse proxy, telemetri, SMS console kaydı test edilmeli. |
-| Açık veri / güvenlik skoru | `data/README.md`: aydınlatma ve kalabalık çoğunlukla vekil veri; `data/sample/` kurgu | Kişisel konum çıkarımı ve yanlış güven hissi riski. Demo/öngörü etiketi şart. |
-| Kullanıcı hakları | Kara liste silme var; bireysel tüm verileri indirme/silme akışı bulunamadı | **Açık görev:** aydınlatma, başvuru yöntemi, düzeltme, silme, saklama politikası ve iletişim kanalı. |
+| **“Kara liste, PIN ve konum geçmişi sunucu loglarına yazılmaz.”** | İstek gövdesi, hata logu, sunucu erişim logu, bildirim önizlemesi, konsol kaydı ve harici izleme sistemleri hassas alanları saklamaz. | **Politika/hedef.** Üretim logları, harita uygulaması, hata kayıtları ve üçüncü taraf sağlayıcılar için uçtan uca ispat yok. |
+| **“Kara liste kullanıcı anahtarıyla şifreli saklanır.”** | Kullanıcıya göre ayrılmış şifreli kayıt; güvenli anahtar saklama ve erişim denetimi. | `main/backend/app/main.py` kara listeyi yalnızca bellekte `_BLACKLIST` sözlüğünde tutar; **şifreli kalıcı depo yok**. `feat/backend-offline` dalında Fernet/SQLite uygulaması var; iyileştirmeleri öneren [PR #9](https://github.com/fatmaturkmen244/vardim/pull/9) henüz birleşmedi. |
+| **“Normal PIN ile duress PIN yanıtları istemciden ayırt edilemez.”** | PIN türü sunucuda belirlenir; istemcide aynı görünür cevap. Yan kanal ve zamanlama farkları test edilir. | `feat/stealth-ui` ve `feat/backend-offline` dallarında kod var. **Gerçek cihaz ve ağ seviyesi eşitlik doğrulanmadı.** |
+| **“Repoda gerçek kişi verisi yoktur; data/sample sentetiktir.”** | Test için yapay veriler; gerçek kişilerin PIN, isim, telefon ve riskli bölge iddiaları kaynak koda girmez. | `data/sample/` sentetik veri olarak belgelenmiştir. Git geçmişi, log ve test artefaktlarının tamamı için ayrıca denetim gerekir. |
+| **“Hackathon prototipi; acil durumda 112.”** | Güvenli rota kararları “garanti”, KADES ve 112 “otomatik bağlantı” olarak sunulmaz. | Ürün sınırı. `quantum-routing/` ölçütlerindeki aydınlatma/kalabalık çoğunlukla vekil veridir; gerçek güvenliğe ilişkin kesin sonuç çıkarılamaz. |
 
-## Öncelikli aksiyonlar (üretim öncesi)
+## Kişisel veri envanteri — uygulama / API alanları
 
-**P0 — güvenlik ve gizlilik**
-- Demo auth/tanımsız varsayılan JWT & ana anahtarları üretimde **yasakla**; gerçek kullanıcı kimlik doğrulaması ve kapsam testleri yap.
-- Olay-konum, rehber ve çevrimdışı alarm verileri için asgari saklama, şifreleme, erişim sınırları ve silme planı oluştur.
-- Duress PIN ağ ve ekran davranışını, alarm bildirimlerinin yalnız sandbox alıcısına gittiğini ve canlı konum tokenının sızıntı yüzeylerini test et.
-- Gerçek kişilere ait kara liste girdilerini, konum ve PIN değerlerini depoya, ekran görüntülerine ya da günlüklerine koyma.
+| Veri türü | Nerede kullanılır? | Koruma ve açık işler |
+|---|---|---|
+| **GPS / ağ / son bilinen konum**, `lat`/`lon`, `accuracy_m`, `captured_at` | `POST /api/route/optimize`, `POST /api/emergency/trigger`, konum güncelleme | Güncellik kaynağı açık gösterilmeli; yalnız yetkili alıcı görmeli. Konum ve olay kayıtlarının şifreleme, silme ve gerçek log denetimi tamamlanmalı. |
+| **Kişisel kara liste** (işletme, bölge, yarıçap, etiket) | `GET/POST/DELETE /api/blacklist`; rota sert kısıtı | Kullanıcıya özgü şifreleme ve kişiye ait silme. Gerçek kişi hakkında iddia içeren etiketler asgariye indirilmeli. |
+| **Normal/duress PIN hash'i ve token** | `POST /api/emergency/arrived`; kimlik doğrulama | Düz PIN API'ye gönderilmemeli; hash/anahtar cihaz ve sunucuda korunmalı; kamuflaj PIN'i ve demo varsayılanları üretimde kaldırılmalı. |
+| **Güvenilir kişi adı/telefonu**, alarm, pil, hedef ve canlı bağlantı | `POST /api/emergency/trigger`, bildirim sağlayıcısı | Alıcının yetkisi, harici sağlayıcıya aktarım, kısa süreli bağlantı ve gereksiz kayıt saklamama. Bildirim gönderilemediyse “gönderildi” denmemeli. |
+| **Ev Wi-Fi BSSID hash'i, kayıtlı adres, eski konum** | `sensors-offline/` konum yedeği | Gerçek BSSID ağ üzerinden gönderilmemeli; eski konum zaman damgasıyla gösterilmeli; cihaz içi saklama korunmalı. |
+| **Önbellek ve çevrimdışı alarm kuyruğu** | `sensors-offline/` ve `app/web/` | Yerel şifreleme/izinler; önbelleğin süre sonu; cihazda gerektiğinde silme; Google Maps/Places önbelleğinin veri politikası. |
 
-**P1 — veri koruma işleyişi**
-- İşlenen veriler, amaçlar, hukuki şartlar, veri sorumlusu, aktarımlar ve saklama süresini kayıt altına al; aydınlatma metni hazırla. Açık rıza gereken işlemleri ayrı değerlendir.
-- Kullanıcının veri görme, düzeltme, silme ve işlemeyi sınırlama başvurularını işleme alacak süreç/endpoint tasarla.
-- Gerçek cihazda mikrofon izinleri, son konumun eski oluşu, offline “bekliyor” bildirimi ve log temizliği QA testi yap.
-- Üçüncü taraf bildirim, harita ve barındırma sağlayıcıları için yurt içi/yurt dışı veri aktarımını ve sözleşmeleri değerlendir.
+## Modül ve mimari düzeyinde durum
 
-## Jüriye söylenecek kısa ve doğru cevap
+- **`app/`:** Hesap makinesi kamuflajı, sahte arama, PIN arayüzü ve konum gösterimi. Sahte aramada kaydedilmiş ses oynatmak mikrofon gerektirmez; **sesli tetikleme ayrı bir mikrofon izni gerektirebilir**. Ekran önizlemeleri ve cihazda hassas veri saklanması doğrulanmalıdır.
+- **`backend/`:** FastAPI rota servisi `main` üzerinde bulunuyor. Kullanıcı kimlik doğrulaması, şifreli kara liste, acil bildirim ve kullanıcı silme gibi kapsamlı geliştirmeler başka dallarda/PR #9'da. **Birleştirilmemiş kod, mevcut canlı sistemin güvencesi değildir.**
+- **`quantum-routing/`:** QUBO/QAOA–Dijkstra ve kişisel kaçınma bölgesi denetimi; **kuantum optimizasyonu kuantuma dayanıklı şifreleme demek değildir**. Pilot aydınlatma/kalabalık skorları gerçek gözlemsel güvenlik ölçümü değildir.
+- **`sensors-offline/`:** Son bilinen konum, Wi-Fi yedeği, şifreli offline kuyruk hedefi ve tekrar gönderim için `Idempotency-Key`. Ağ yokken uzaktaki kişiye teslim edilmiş alarm iddiası yapılmaz.
+- **`data/`:** `data/sample/` sentetiktir. `data/pilot-kadikoy-moda/` harita/pilot veri kaynağı ayrı tutulur; gerçek çalışma saatleri ve güvenlik skorları ayrıca doğrulanmalıdır.
 
-> “Vardım'ın prototipinde kişisel kara liste, konum ve acil durum verilerini asgari düzeyde işlemek için tasarım kuralları belirledik. Ayrı backend geliştirme dalında kullanıcı bazlı kara liste şifrelemesi ve hash'lenmiş PIN uygulaması bulunuyor; ancak konum ve acil olay kayıtlarının tümü şifreli değil. Üretim öncesi şifreleme, veri saklama ve silme politikaları, izinler ve erişim kontrollerini tamamlayıp test etmemiz gerekiyor. Bu yüzden henüz ‘KVKK'ya tam uyumluyuz’ demiyoruz.”
+## KVKK sorumlulukları — henüz tamamlanmayanlar
 
-## KVKK referans başlıkları
+1. **Veri sorumlusu ve aydınlatma:** Veri sorumlusu/iletişim, amaç, işleme şartı, alıcı grupları, toplama yöntemi, saklama süresi ve kullanıcı haklarının gerçek uygulama bilgileriyle belirlenmesi. Açık rıza gereken durumlar her işlem için ayrı değerlendirilmelidir.
+2. **Veri minimizasyonu ve yaşam döngüsü:** Konum geçmişi, bildirim, kara liste, güvenilir kişi ve offline önbellek için gereklilik/süre/otomatik silme. Aktif alarm ve veri silme çatışmasında güvenli süreç.
+3. **Teknik güvenlik:** Üretimde rastgele sırlar, güvenli kimlik doğrulama, TLS, şifreli kayıt, yetki ayrımı, log sanitizasyonu, yedek/anahtar rotasyonu ve cihaz depolaması.
+4. **Üçüncü taraf ve yurtdışı aktarımları:** Google Maps/Places, SMS/push sağlayıcıları, barındırma ve analitik araçlarına gönderilen veri, hukuki dayanak ve aktarım sözleşmeleri.
+5. **İlgili kişi başvuruları:** Veri görme/düzeltme/silme süreçleri; sadece kara listeyi silmek veya veritabanını topluca temizlemek tüm hakları karşılamaz.
+6. **Denetim:** PIN/duress ve bildirim akışı, erişim logları, eski konum bilgisi ve hassas alan sızıntıları gerçek cihaz ve API seviyesinde incelenmeli.
 
-6698 sayılı Kanun m.4 (genel ilkeler), m.5 (işleme şartları), m.7 (silme/yok etme/anonimleştirme), m.10 (aydınlatma), m.11 (ilgili kişi hakları), m.12 (veri güvenliği). Özel nitelikli veri, konum/iletişim verilerinin bağlamı ve aktarım kuralları için güncel resmî mevzuat ile hukuki uzman incelemesi gerekir. **Mevzuatın Aralık 2026 güncel konsolide metni çevrimiçi doğrulanamadı.**
+### Kanuni referanslar ve sınır
 
-**Not:** QUBO/QAOA ile kuantum rota optimizasyonu, kuantuma dayanıklı şifreleme değildir.
+6698 sayılı KVKK'nın genel ilkeler (m.4), işleme şartları (m.5), silme/yok etme/anonimleştirme (m.7), aydınlatma (m.10), ilgili kişi hakları (m.11), veri güvenliği (m.12) başlıkları bu proje için temel inceleme alanlarıdır. **14 Aralık 2026 tarihli güncel resmî mevzuat metni ve KADES'in son sürümü canlı kaynakla teyit edilmemiştir**; bu belge güncel hukuk değerlendirmesi değildir.
 
-### İncelenen dosyalar
+## Kaynaklar
 
-- [API sözleşmesi](api-contract.md) ve [mimari](../README.md)
-- `main/backend/app/main.py` (rota/karaliste demo backend)
-- `feat/backend-offline/backend/main.py`, `backend/security.py`, `backend/db.py`, `backend/notifier.py`
-- `feat/backend-offline/sensors-offline/offline_queue.py`, `location_fallback.py`, `trigger.py`
-- `feat/stealth-ui/app/src/store/useAppStore.ts`, `app/src/lib/hash.ts`, `app/src/components/ArrivalPinModal.tsx`
-
-**Kapsam sınırı:** Statik kod okuma yapıldı; sistem çalıştırılmadı, şifreleme/izolasyon/iletişim akışları için dinamik test yapılmadı. Belirtilen durumlar proje geliştirildikçe yeniden kontrol edilmeli.
+- [Proje README](../README.md), özellikle **Gizlilik ve güvenlik ilkeleri**
+- [API sözleşmesi](api-contract.md), özellikle `Location`, `SafePoint`, `POST /api/emergency/trigger`, `POST /api/emergency/arrived`, `/api/blacklist`
+- [KADES karşılaştırması](KADES_COMPARISON.md) ve [doğrulama raporu](KADES_KVKK_VERIFICATION_REPORT.md)
+- [README içindeki demo veri sınırları](../data/README.md)
+- [Ayrı güvenlik PR'ı](https://github.com/fatmaturkmen244/vardim/pull/9)
