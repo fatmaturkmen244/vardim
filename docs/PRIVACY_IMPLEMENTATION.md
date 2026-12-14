@@ -10,6 +10,12 @@ Bu düzeltmeler `fix/privacy-data-protection` dalındadır ve `feat/backend-offl
 - `sensors-offline/offline_queue.py`: `VARDIM_OFFLINE_QUEUE_KEY` girilirse kuyruk Fernet ile şifreli diske yazılır, atomik dosya yenilemesi ve 0600 dosya izni kullanılır. **Üretimde anahtar zorunludur.** Geliştirme ortamı mevcut demosuyla uyum için varsayılan olarak düz metin kullanır.
 - `/l/{event_id}?t=...` yanıtlarında `Cache-Control: no-store`, `Referrer-Policy: no-referrer` ayarları eklendi.
 
+## Saklama süresi ve temizleme
+
+`VARDIM_CLOSED_EVENT_RETENTION_DAYS` (varsayılan 30, izin verilen 1–365) ile yalnızca `closed_safe` ve `cancelled` olay kayıtları düzenli silinir. Eşleşen bildirim meta verileri ve ilgili idempotensi yanıtları da temizlenir. Aktif veya yükseltilmiş acil olaylar otomatik silinmez. Bu politika dış mesaj sağlayıcıları, kullanıcıların ekran görüntüleri, yedekler ve tüm alt sistemlere uzanmaz; güncel hukuki saklama analizi ayrıca yapılmalıdır.
+
+Kullanıcılara gösterilecek metin için [aydınlatma taslağı](PRIVACY_NOTICE_DRAFT.md) oluşturuldu; boş alanlar ve hukuki dayanaklar gerçek olarak doldurulmadan yayımlanamaz.
+
 ## Üretim yapılandırması
 
 Aşağıdakiler **örnek değişken isimleridir**, gerçek sırlar asla GitHub'a kaydedilmez:
@@ -20,6 +26,7 @@ VARDIM_DEV_AUTH=0
 VARDIM_JWT_SECRET=<secret-manager-generated-random-strong-string>
 VARDIM_MASTER_KEY=<separate-secret-manager-generated-random-strong-string>
 VARDIM_OFFLINE_QUEUE_KEY=<Fernet.generate_key() output>
+VARDIM_CLOSED_EVENT_RETENTION_DAYS=30
 SMS_PROVIDER=<configured-and-approved-provider>
 VARDIM_BASE_URL=https://<approved-domain>
 ```
@@ -43,7 +50,7 @@ Bu API **tam KVKK silme sürecinin yerine geçmez**: disk yedekleri, reverse pro
 ## Henüz açık kalan işler (test hariç)
 
 - **Veri sorumlusu ve işleme envanteri:** hangi konum, yakını, blacklist ve alarm verisi hangi amaç/işleme şartıyla saklanıyor?
-- **Saklama ve otomatik temizleme takvimi:** kapalı olaylar, silinen kullanıcıların yedekleri ve konum bağlantısı logları için süre belirleme ve uygulama.
+- **Saklama politikasının hukuki onayı ve yedekler:** kapalı/iptal olaylar için varsayılan 30 gün otomatik temizleme eklendi; bu süre ürün/hukuk sorumlusu tarafından onaylanmalı. Yedekler ve diğer veri kategorileri için ayrı süre gerekiyor.
 - **Dış sağlayıcı / yurt dışı aktarım analizi:** SMS/ntfy, harita, barındırma, erişim bağlantıları.
 - **KADES resmî güncel sürüm ve kaynak doğrulaması:** dış kaynak arama kapalı olduğundan doğrulanamadı; resmî kanıtsız karşılaştırma “yok” iddiası içermez.
 - **Kullanıcıya yönelik aydınlatma ve hakların uygulanması:** rıza gereksinimlerinin işleme bazında değerlendirilmesi, başvuru yolu, erişim/düzeltme/silme.
