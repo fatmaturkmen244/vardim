@@ -54,7 +54,8 @@ class AlarmQueue:
         # Atomic replace prevents partially written alerts following a crash.
         fd, name = tempfile.mkstemp(prefix=".vardim_queue_", dir=str(self.path.parent))
         try:
-            os.fchmod(fd, stat.S_IRUSR | stat.S_IWUSR)
+            if hasattr(os, "fchmod"):
+                os.fchmod(fd, stat.S_IRUSR | stat.S_IWUSR)
             with os.fdopen(fd, "wb") as handle:
                 handle.write(content)
                 handle.flush()
