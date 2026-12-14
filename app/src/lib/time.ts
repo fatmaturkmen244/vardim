@@ -33,8 +33,25 @@ export function inActiveHours(range: { from: string; to: string } | null | undef
   return from <= to ? minuteOfDay >= from && minuteOfDay < to : minuteOfDay >= from || minuteOfDay < to;
 }
 
+/** ISO dizgesindeki saat dilimi ofsetini (örn. +03:00, -05:00, Z) koruyarak dakika ekler. */
 export function addMinutes(iso: string, min: number): string {
-  return isoLocal(new Date(new Date(iso).getTime() + min * 60_000));
+  const targetMs = new Date(iso).getTime() + min * 60_000;
+  const m = /(Z|[+-]\d{2}:\d{2})$/.exec(iso);
+  if (!m) return isoLocal(new Date(targetMs));
+  const suffix = m[1];
+  let offsetMin = 0;
+  if (suffix !== "Z") {
+    const sign = suffix[0] === "+" ? 1 : -1;
+    const [hh, mm] = suffix.slice(1).split(":").map(Number);
+    offsetMin = sign * (hh * 60 + mm);
+  }
+  const shifted = new Date(targetMs + offsetMin * 60_000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}` +
+    `T${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}:${pad(shifted.getUTCSeconds())}` +
+    suffix
+  );
 }
 
 /** Sıralanabilir, ULID benzeri kimlik: evt_01J..., req_01J... */
