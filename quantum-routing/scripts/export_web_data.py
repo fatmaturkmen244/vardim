@@ -76,7 +76,9 @@ def export() -> dict:
         cat = categorize(p)
         places.append([round(p["lat"], 6), round(p["lon"], 6), CATS.index(cat), p["name"], int(cat in NIGHT_OPEN)])
     basemap = json.loads((DATA_DIR / "basemap.geojson").read_text())
-    return {"places": places, "cats": CATS, "basemap": basemap,"center": meta["center"], "pilot": PILOT, "source": meta["source"],
+    bfile = DATA_DIR / "buildings.json"
+    buildings = json.loads(bfile.read_text()) if bfile.exists() else []
+    return {"places": places, "cats": CATS, "basemap": basemap, "buildings": buildings,"center": meta["center"], "pilot": PILOT, "source": meta["source"],
             "license": meta.get("license"), "nodes": nodes, "edges": edges, "safe": safe}
 
 
@@ -89,6 +91,8 @@ def main():
     embed = ("<script>" + engine + "</script>\n<script>window.VARDIM_DATA=" +
              payload.replace("</", "<\\/") + ";</script>")
     html = html.replace('<script src="/web/engine.js"></script>', embed)
+    offline = (WEB / "offline.js").read_text()
+    html = html.replace('<script src="/web/offline.js"></script>', "<script>" + offline + "</script>")
     (WEB / "standalone.html").write_text(html)
     print(f"{len(data['nodes'])} düğüm, {len(data['edges'])} kenar, {len(data['safe'])} güvenli nokta")
 
