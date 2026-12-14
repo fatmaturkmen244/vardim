@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yalnızca debug derlemesi: telefondan aynı Wi-Fi'deki bilgisayarda çalışan
+     backend'e (http://192.168.x.x:4173) bağlanabilmek için düz HTTP'ye izin verir.
+     Yayın (release) derlemesi main/ içindeki sıkı ayarı kullanır. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
